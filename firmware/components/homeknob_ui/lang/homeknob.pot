@@ -1,0 +1,156 @@
+# Sprachdatei. Übersetzungen in msgstr eintragen; leer = deutscher Text.
+# Platzhalter wie %d und %s unverändert und in gleicher Reihenfolge übernehmen.
+msgid ""
+msgstr ""
+"Project-Id-Version: HomeKnob\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: \n"
+"X-Language-Name: \n"
+
+#: components/homeknob_ui/scr_room.c
+msgid "%d aktiv"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Abgelehnt"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Adresse des Servers in den Einstellungen eintragen."
+msgstr ""
+
+#: components/homeknob_ui/scr_room.c
+msgid "Alles aus"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Antippen zum Auslösen"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Befehl abgelehnt"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_device.c
+msgid "Bewegung"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Bitte aktualisieren"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Code im Adapter bestätigen"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Der Server hat diesen Knob gesperrt."
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Favoriten"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Feuchte"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Fährt auf"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Fährt zu"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Geschlossen"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "getrennt"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Getrennt – verbinde …"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Ist %s °C"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Kein Server"
+msgstr ""
+
+#: components/homeknob_ui/scr_room.c
+msgid "Keine Geräte in diesem Raum"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Koppeln"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Los"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Netz"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_link.c
+msgid "Neu koppeln"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Neu koppeln …"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Noch keine Adresse eingetragen"
+msgstr ""
+
+#: components/homeknob_ui/scr_room.c
+msgid "Noch keine Geräte"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Nur lesen"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_device.c
+msgid "Offen"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_device.c
+msgid "Ruhig"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Server"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Server und Knob sprechen verschiedene Protokolle."
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Szene"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Verbinde …"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Verbrauch"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "verbunden"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Zu"
+msgstr ""

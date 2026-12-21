@@ -47,6 +47,10 @@ typedef struct {
     char refused[12];
 } hk_status_t;
 
+/** Millisekunden-Uhr des Tasks (monoton). Die Oberfläche fragt Werte mit derselben Uhr ab
+ *  (hk_prop_value), damit Haltezeiten auf beiden Seiten gleich ablaufen. */
+uint32_t hk_now_ms(void);
+
 bool hk_task_start(const hk_task_config_t *cfg);
 void hk_task_stop(void);
 

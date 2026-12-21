@@ -1,0 +1,105 @@
+/* SPDX-FileCopyrightText: 2026 HomeKnob contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * hk_priv.h – gemeinsamer Zustand der Oberfläche von HomeKnob (nur innerhalb von homeknob_ui).
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "hk_model.h"
+#include "hk_task.h"
+#include "ui_core.h"
+
+typedef enum { HK_SCR_ROOM, HK_SCR_DEVICE } hk_screen_t;
+
+#define HK_PAGE_FAV (-1) /* Seite „Favoriten“ statt eines Raums */
+#define HK_MAX_PAGES (HK_MAX_ROOMS + 1)
+
+typedef struct {
+    hk_model_t *m; /* Kopie für die Oberfläche (PSRAM) */
+    uint32_t mseq;
+    hk_status_t st;
+    bool demo;
+
+    /* Seiten: Favoriten (falls vorhanden), dann die Räume in der Reihenfolge des Servers */
+    int npages;
+    int8_t page_room[HK_MAX_PAGES]; /* Raumindex oder HK_PAGE_FAV */
+    int page;
+    char page_id[HK_ID_LEN]; /* Raum der Seite (bleibt über ein neues Layout hinweg) */
+
+    hk_screen_t screen;
+    int dev;   /* geöffnetes Gerät (Index in m->devices) */
+    bool dirty;
+} hk_ui_t;
+
+extern hk_ui_t hk;
+
+/* hk_app.c */
+uint32_t hk_ui_now(void);
+/** Geräte der Seite (Indizes), höchstens max; liefert die Anzahl. */
+int hk_ui_page_devices(int page, uint16_t *out, int max);
+const char *hk_ui_page_title(int page);
+/** Eigenschaft stellen: sofort anzeigen, an den Server schicken (Demo: nur lokal). */
+bool hk_ui_set(int dev, hk_key_t key, hk_value_t v);
+/** Angezeigter Wert (eigener während der Haltezeit) */
+const hk_value_t *hk_ui_val(int dev, hk_key_t key);
+bool hk_ui_writable(int dev, hk_key_t key);
+/** Gerät „an“ (Licht/Schalter an, Rollladen offen …) für Farbe und Symbol */
+bool hk_ui_dev_active(int dev);
+/** Kurztext zum Zustand („60 %“, „Aus“, „21,5 °C“) */
+void hk_ui_dev_state(int dev, char *buf, int cap);
+/** Gezeigten Raum merken (Einstellung) und dem Server melden */
+void hk_ui_remember_page(void);
+/** Farbe eines Gerätetyps */
+lv_color_t hk_type_color(hk_type_t t);
+/** Zahl mit Dezimalkomma */
+void hk_fmt_num(char *buf, int cap, float x, int decimals);
+
+/* hk_glass.c: Glas-Hintergründe je Gerätetyp (einmal gerechnet) */
+void hk_glass_init(void);
+void hk_glass_use(bool on);      /* App vorn: eigene Quelle setzen, sonst lösen */
+void hk_glass_tint(hk_type_t t); /* Farbe der Glasflächen und des Hintergrunds (HK_T_UNKNOWN = neutral) */
+hk_type_t hk_glass_tint_type(void);
+/** Fertiger Menühintergrund eines Typs (RGB565, Vollbild), NULL = kein Speicher */
+const lv_image_dsc_t *hk_glass_backdrop(hk_type_t t);
+
+/* hk_icons.c: gezeichnete Symbole */
+lv_obj_t *hk_icon_create(lv_obj_t *parent, int32_t size);
+void hk_icon_set(lv_obj_t *icon, hk_type_t type, lv_color_t color, bool active);
+
+/* hk_nav.c */
+void hk_nav_create(lv_obj_t *parent);
+void hk_nav_tick(uint32_t now, float dt);
+void hk_nav_detent(int n, uint32_t dt_ms);
+void hk_nav_key(int key);
+void hk_nav_tap(int x, int y);
+void hk_nav_long_press(int x, int y);
+void hk_nav_show(bool on);
+void hk_nav_home(bool silently);
+bool hk_nav_at_home(void);
+void hk_nav_layout_changed(void);
+void hk_nav_open_device(int dev);
+void hk_nav_back(void);
+void hk_nav_page(int delta);
+
+/* scr_room.c */
+void scr_room_create(lv_obj_t *parent);
+void scr_room_render(uint32_t now, float dt, bool shown);
+void scr_room_turn(int n);
+void scr_room_tap(int x, int y);
+void scr_room_long_press(int x, int y);
+int scr_room_selected(void); /* Gerät unter der Auswahl, -1 = keins */
+
+/* scr_device.c */
+void scr_device_create(lv_obj_t *parent);
+void scr_device_render(uint32_t now, float dt, bool shown);
+void scr_device_turn(int n, uint32_t dt_ms);
+void scr_device_tap(int x, int y);
+
+/* scr_link.c: Verbindung, Koppeln (liegt über den Screens, solange nicht verbunden) */
+void scr_link_create(lv_obj_t *parent);
+bool scr_link_render(uint32_t now); /* true = sichtbar (verdeckt die Screens) */
+void scr_link_tap(int x, int y);

@@ -58,7 +58,7 @@ static hk_link_t s_link;
 static hk_ws_t s_ws = {.fd = -1};
 
 /* Millisekunden-Uhr (monoton, darf überlaufen) */
-static uint32_t now_ms(void)
+uint32_t hk_now_ms(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -221,7 +221,7 @@ static void *task(void *arg)
             continue;
         }
         set_error("", false);
-        uint32_t now = now_ms();
+        uint32_t now = hk_now_ms();
         hk_link_open(&s_link, now);
         publish(false, false);
         bool good = false; /* angenommen worden: Pausen wieder kurz */
@@ -229,7 +229,7 @@ static void *task(void *arg)
             const char *msg;
             size_t len;
             int r = hk_ws_recv(&s_ws, RECV_WAIT_MS, &msg, &len);
-            now = now_ms();
+            now = hk_now_ms();
             int ev = 0;
             if (r < 0) break;
             if (r > 0) ev |= hk_link_receive(&s_link, msg, len, now);
