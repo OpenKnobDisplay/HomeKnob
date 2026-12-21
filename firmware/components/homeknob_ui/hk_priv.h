@@ -47,6 +47,9 @@ bool hk_ui_set(int dev, hk_key_t key, hk_value_t v);
 /** Angezeigter Wert (eigener während der Haltezeit) */
 const hk_value_t *hk_ui_val(int dev, hk_key_t key);
 bool hk_ui_writable(int dev, hk_key_t key);
+/** Gestellter Wert mit Laufzeit unterwegs? 0 = nein, sonst Richtung (+1 hoch, -1 runter); actual = letzter
+ *  gemeldeter Ist-Stand, travel_ms = Laufzeit über den ganzen Bereich (beide dürfen NULL sein). */
+int hk_ui_travel(int dev, hk_key_t key, float *actual, uint32_t *travel_ms);
 /** Gerät „an“ (Licht/Schalter an, Rollladen offen …) für Farbe und Symbol */
 bool hk_ui_dev_active(int dev);
 /** Kurztext zum Zustand („60 %“, „Aus“, „21,5 °C“) */
@@ -63,6 +66,7 @@ void hk_fmt_num(char *buf, int cap, float x, int decimals);
 /* hk_glass.c: Glas-Hintergründe je Gerätetyp (einmal gerechnet) */
 void hk_glass_init(void);
 void hk_glass_use(bool on);      /* App vorn: eigene Quelle setzen, sonst lösen */
+#define HK_TINT_SETTINGS ((hk_type_t)(HK_T_UNKNOWN + 1)) /* eigener Hintergrund der Einstellungen */
 void hk_glass_tint(hk_type_t t); /* Farbe der Glasflächen und des Hintergrunds (HK_T_UNKNOWN = neutral) */
 hk_type_t hk_glass_tint_type(void);
 /** Frost einer Farbe (für fertige Glasflächen je Typ), NULL = kein Speicher */
@@ -102,6 +106,7 @@ lv_obj_t *scr_settings_obj(void); /* Behälter der Seite (Blättern), NULL in Kn
 void scr_settings_render(uint32_t now, float dt, bool on);
 void scr_settings_tap(int y);
 void scr_settings_turn(int step);
+bool scr_settings_warm(void); /* Leerlauf: Seite einmal vorab zeichnen (Schriften, Glas); true = fertig */
 
 /* scr_link.c */
 void scr_link_wake(void);       /* nach dem Aufwecken: Verbinden braucht kurz, noch keinen Hinweis zeigen */

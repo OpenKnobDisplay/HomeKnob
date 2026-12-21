@@ -20,7 +20,7 @@
 #define QUIET_MS 4000  /* so lange ohne Hinweis (Wiederverbinden nach dem Aufwecken) */
 #define LOST_MS 15000  /* ab hier die ganze Ansicht „Keine Verbindung“ */
 
-static lv_obj_t *s_root, *s_title, *s_code, *s_text, *s_where, *s_spin, *s_pill, *s_badge;
+static lv_obj_t *s_root, *s_title, *s_code, *s_text, *s_spin, *s_pill, *s_badge;
 static uint32_t s_lost_at; /* seit wann nicht verbunden (0 = verbunden) */
 static bool s_lost_known;
 
@@ -45,7 +45,6 @@ void scr_link_create(lv_obj_t *parent)
     lv_label_set_long_mode(s_text, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_width(s_text, 330);
     lv_obj_set_style_text_align(s_text, LV_TEXT_ALIGN_CENTER, 0);
-    s_where = ui_label(s_root, 15, UI_FONT_REGULAR, UI_COL_GREY); /* Adresse bzw. letzter Fehler */
     s_spin = ui_spinner_create(s_root, UI_R, UI_R - 58, 26);
     s_pill = ui_pill_create(s_root, 20, 48);
     /* Hinweis unten über der Bedienung bei kurzer Unterbrechung (oben ist der Kreis zu schmal) */
@@ -69,8 +68,8 @@ bool scr_link_render(uint32_t now)
     const uint32_t lost = down ? lv_tick_diff(now, s_lost_at) : 0;
 
     bool full = false;
-    const char *title = "", *text = "", *where = "";
-    char code[12] = "", where_buf[128] = "";
+    const char *title = "", *text = "";
+    char code[12] = "";
     bool spin = false, retry = false, settings = false;
     if (hk.demo) {
         full = false;
@@ -81,35 +80,32 @@ bool scr_link_render(uint32_t now)
         size_t n = strlen(st->code);
         if (n == 6) snprintf(code, sizeof code, "%.3s %.3s", st->code, st->code + 3);
         else snprintf(code, sizeof code, "%s", st->code);
-        text = TR("Diesen Code im Adapter eingeben (Reiter Test)");
+        text = TR("Code im Adapter eingeben");
     } else if (st->state == HK_LINK_REJECTED) {
         full = true;
         title = TR("Abgelehnt");
-        text = TR("Der Server hat diesen Knob gesperrt.");
+        text = TR("Vom Adapter gesperrt");
         retry = true;
     } else if (st->state == HK_LINK_VERSION) {
         full = true;
         title = TR("Bitte aktualisieren");
-        text = TR("Server und Knob sprechen verschiedene Protokolle.");
+        text = TR("Version passt nicht");
     } else if (st->foreign && down && (!have || lost >= LOST_MS)) {
         /* nur ein anderer Adapter antwortet (z. B. ein Testsystem), der eigene nicht */
         full = true, spin = true, settings = true;
         title = TR("Eigener Adapter fehlt");
-        text = TR("Gefunden wurde nur ein anderer Adapter. Zum Wechseln: Einstellungen → Neu koppeln.");
+        text = TR("Nur fremder Adapter gefunden");
     } else if (!st->configured && !st->found && down && (!have || lost >= LOST_MS)) {
         /* keine Adresse eingetragen: der Knob sucht den Adapter selbst */
         full = true, spin = true, settings = true;
         title = have ? TR("Keine Verbindung") : TR("Suche Adapter …");
         text = have || st->searches >= 6
-                   ? TR("Kein Adapter im Netz. Läuft ioBroker mit der Instanz homeknob?")
-                   : TR("Der Adapter im selben Netz meldet sich von selbst.");
+                   ? TR("Kein Adapter gefunden")
+                   : TR("Sucht im Heimnetz");
     } else if (down && (!have || lost >= LOST_MS)) {
         full = true, spin = true, settings = lost >= LOST_MS;
         title = lost >= LOST_MS ? TR("Keine Verbindung") : TR("Verbinde …");
-        text = lost >= LOST_MS ? TR("Der Adapter antwortet nicht. Läuft ioBroker mit der Instanz homeknob?") : "";
-        snprintf(where_buf, sizeof where_buf, "%s%s%s", st->found_name[0] ? st->found_name : st->host,
-                 st->error[0] ? " · " : "", st->error);
-        where = where_buf;
+        text = lost >= LOST_MS ? TR("Adapter antwortet nicht") : ""; /* Adresse und Fehler: Einstellungen → Adapter */
     }
     if (settings && !scr_settings_available()) settings = false; /* KnobOS: über die Gehäusetaste */
     ui_vis(s_root, !full);
@@ -134,11 +130,6 @@ bool scr_link_render(uint32_t now)
     }
     ui_text(s_text, text);
     lv_obj_align(s_text, LV_ALIGN_TOP_MID, 0, code[0] ? UI_R + 60 : spin ? UI_R - 14 : UI_R + 20);
-    ui_vis(s_where, !where[0]);
-    if (where[0]) {
-        ui_text(s_where, where);
-        ui_label_center(s_where, UI_R + 92, 60, false);
-    }
     ui_vis(s_spin, !spin);
     ui_vis(s_pill, !retry && !settings);
     if (retry) {

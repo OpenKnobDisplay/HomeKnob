@@ -14,7 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sk_setup.h"
 #include "ui_apps.h"
+#include "ui_battery.h"
 
 hk_ui_t hk;
 
@@ -152,6 +154,15 @@ const hk_value_t *hk_ui_val(int dev, hk_key_t key)
     return p ? hk_prop_value(p, hk_ui_now()) : &NONE;
 }
 
+int hk_ui_travel(int dev, hk_key_t key, float *actual, uint32_t *travel_ms)
+{
+    hk_prop_t *p = prop(dev, key);
+    if (!p || !hk_prop_travelling(p, hk_ui_now())) return 0;
+    if (actual) *actual = p->srv.num;
+    if (travel_ms) *travel_ms = p->travel_ms;
+    return p->own.num > p->srv.num ? 1 : -1;
+}
+
 bool hk_ui_writable(int dev, hk_key_t key)
 {
     hk_prop_t *p = prop(dev, key);
@@ -170,7 +181,8 @@ bool hk_ui_set(int dev, hk_key_t key, hk_value_t v)
     const bool momentary = key == HK_K_STOP || key == HK_K_TRIGGER;
     if (!momentary && !hk_prop_set_own(p, &v, hk_ui_now())) return false;
     if (hk.demo) {
-        if (!momentary) p->srv = p->own; /* Demo: der „Server“ übernimmt sofort */
+        /* Demo: der „Server“ übernimmt sofort; mit Laufzeit fährt er in demo_travel hin */
+        if (!momentary && !(p->travel_ms && v.kind == HK_V_NUM && p->srv.kind == HK_V_NUM)) p->srv = p->own;
         /* Licht: Helligkeit > 0 schaltet ein, 0 aus (wie ein Dimmer) */
         if (key == HK_K_BRIGHTNESS) {
             hk_prop_t *on = prop(dev, HK_K_ON);
@@ -243,8 +255,10 @@ void hk_ui_dev_state(int dev, char *buf, int cap)
     case HK_T_BLIND: {
         const hk_value_t *mv = hk_ui_val(dev, HK_K_MOVING);
         float p = num(dev, HK_K_POSITION, -1);
-        if (mv->kind == HK_V_STR && !strcmp(mv->str, "up")) snprintf(buf, (size_t)cap, "%s", TR("Fährt auf"));
-        else if (mv->kind == HK_V_STR && !strcmp(mv->str, "down")) snprintf(buf, (size_t)cap, "%s", TR("Fährt zu"));
+        int tr = hk_ui_travel(dev, HK_K_POSITION, NULL, NULL); /* gestellt, noch unterwegs (ohne moving) */
+        if ((mv->kind == HK_V_STR && !strcmp(mv->str, "up")) || tr > 0) snprintf(buf, (size_t)cap, "%s", TR("Fährt auf"));
+        else if ((mv->kind == HK_V_STR && !strcmp(mv->str, "down")) || tr < 0)
+            snprintf(buf, (size_t)cap, "%s", TR("Fährt zu"));
         else if (p == 0) snprintf(buf, (size_t)cap, "%s", TR("Geschlossen"));
         else if (p >= 100) snprintf(buf, (size_t)cap, "%s", TR("Offen"));
         else if (p > 0) hk_fmt_num(n, sizeof n, p, 0), snprintf(buf, (size_t)cap, "%s %%", n);
@@ -335,9 +349,60 @@ static void mod_poll(uint32_t now, float dt)
     }
 }
 
+/* Demo: Geräte mit Laufzeit melden wie echte jede Sekunde einen Zwischenstand */
+static void demo_travel(uint32_t t)
+{
+    static uint32_t last;
+    if ((int32_t)(t - last) < 1000) return;
+    last = t;
+    for (int i = 0; i < hk.m->ndevices; i++) {
+        hk_device_t *d = &hk.m->devices[i];
+        for (int k = 0; k < d->nprops; k++) {
+            hk_prop_t *p = &d->props[k];
+            if (!hk_prop_travelling(p, t)) continue;
+            float range = (p->has_max ? p->max : 100) - (p->has_min ? p->min : 0);
+            float step = range * 1000.0f / (float)p->travel_ms, diff = p->own.num - p->srv.num;
+            p->srv.num = fabsf(diff) <= step ? p->own.num : p->srv.num + (diff > 0 ? step : -step);
+            hk.dirty = true;
+        }
+    }
+}
+
+/* Akku und WLAN-Signal an den Server melden (Objekte knobs.<id>.battery, rssi …): nach jeder neuen
+ * Verbindung und bei spürbarer Änderung (Akku 5 %, Signal 5 dB), höchstens alle INFO_MS */
+#define INFO_MS 10000
+static void send_info(uint32_t now)
+{
+    static uint32_t last_t;
+    static int last_bat = -100, last_chg = -1, last_rssi = 0;
+    static bool was_ready;
+    bool ready = hk.st.state == HK_LINK_READY;
+    if (!ready || hk.demo) {
+        was_ready = false;
+        return;
+    }
+    bool fresh = !was_ready;
+    was_ready = true;
+    if (!fresh && lv_tick_diff(now, last_t) < INFO_MS) return;
+    last_t = now;
+    ui_battery_t b;
+    int bat = -1, chg = -1;
+    if (ui_battery_last(&b) && b.present) bat = ui_battery_percent(&b), chg = b.charging ? 1 : 0;
+    sk_net_status_t ns;
+    sk_net_status(&ns);
+    int rssi = ns.rssi;
+    sk_wipe(&ns, sizeof ns);
+    bool changed = abs(bat - last_bat) >= 5 || chg != last_chg || abs(rssi - last_rssi) >= 5 ||
+                   ((bat == 100 || bat == 0) && bat != last_bat);
+    if (!fresh && !changed) return;
+    if (hk_task_info(bat, chg, rssi)) last_bat = bat, last_chg = chg, last_rssi = rssi;
+}
+
 static void mod_tick(uint32_t now, float dt, bool awake)
 {
+    send_info(now);
     if (!awake) return;
+    if (hk.demo) demo_travel(hk_ui_now());
     /* abgelaufene Haltezeiten: wieder Serverwerte zeigen */
     uint32_t t = hk_ui_now();
     for (int i = 0; i < hk.m->ndevices; i++) {
@@ -404,8 +469,11 @@ static const char *server_text(int v)
 /* Zeile darunter: wo der Server ist */
 static const char *server_hint(void)
 {
-    static char t[96];
-    if (hk.st.host[0]) snprintf(t, sizeof t, "%s:%d", hk.st.host, hk.st.port);
+    static char t[sizeof hk.st.host + sizeof hk.st.error + 8];
+    if (hk.st.state == HK_LINK_READY && hk.st.label[0]) snprintf(t, sizeof t, "%s", hk.st.label); /* Instanz */
+    else if (hk.st.host[0] && hk.st.error[0] && hk.st.state != HK_LINK_READY)
+        snprintf(t, sizeof t, "%s · %s", hk.st.host, hk.st.error); /* Grund der Störung */
+    else if (hk.st.host[0]) snprintf(t, sizeof t, "%s:%d", hk.st.host, hk.st.port);
     else if (s_cfg.server[0]) snprintf(t, sizeof t, "%s", s_cfg.server);
     else snprintf(t, sizeof t, "%s", TR("sucht selbst im Netz"));
     return t;
@@ -418,7 +486,7 @@ static const char *knob_text(int v)
     return hk.st.name[0] ? hk.st.name : "–";
 }
 
-static const char *pair_hint(void) { return TR("Tippen: mit einem Adapter neu koppeln"); }
+static const char *pair_hint(void) { return TR("Tippen zum Koppeln"); }
 
 static void forget_key(void)
 {

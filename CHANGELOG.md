@@ -22,6 +22,15 @@ All notable changes to HomeKnob are listed here. The format follows
   same direction; the settings page works the same way. Small arrows at the edge show where you can swipe.
 
 ### Changed
+- Readable texts: names in the room list are never cut (smaller font, else they scroll when selected); texts
+  in the device view stay inside the disc and scroll when longer; extra values rotate one at a time;
+  short hints on the connection screens, the error detail is under Settings → Adapter.
+- The thermostat ring shows the room temperature as a small pointer.
+- Blinds and dimmers keep showing the target while they move (travel time from the adapter) and show the
+  reported position as a pointer and as "Opening · 27 %"; no more jumping back to intermediate values.
+- Settings page with its own background, prepared while idle so it opens without delay.
+- The Wi-Fi setup screen opened from the settings can be cancelled again.
+- Battery and Wi-Fi signal are reported to the adapter; Settings → Adapter shows the connected instance.
 - Smoother colour changes in a room: one ready glass card per device type (prepared while idle), and the
   background only changes colour once the selection rests.
 - Room name lower and further from the edge; in the device view the battery icon sits inside the ring.

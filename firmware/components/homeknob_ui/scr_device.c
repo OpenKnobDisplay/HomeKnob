@@ -27,6 +27,13 @@
 static lv_obj_t *s_arc, *s_dot, *s_disc_classic, *s_icon, *s_value, *s_unit, *s_name, *s_sub, *s_room, *s_extra;
 static ui_glass_t s_disc;
 static float s_pos = -1, s_vel; /* angezeigter Anteil des Rings (Feder) */
+/* Ist-Zeiger am Ring: Ist-Temperatur bzw. Ist-Stand während einer Fahrt */
+#define PTR_W 5
+#define PTR_L 16
+static lv_obj_t *s_ptr;
+static float s_ptr_pos, s_ptr_vel, s_ptr_opa;
+static float s_ist_srv = NAN; /* zuletzt gemeldeter Ist-Stand … */
+static uint32_t s_ist_t;      /* … und wann er kam (Schätzung dazwischen über die Laufzeit) */
 static int s_dev_shown = -1;
 
 /* Hauptwert eines Geräts */
@@ -91,6 +98,14 @@ void scr_device_create(lv_obj_t *parent)
     lv_obj_set_style_arc_rounded(s_arc, true, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(s_arc, LV_OPA_TRANSP, LV_PART_KNOB);
     lv_obj_set_style_pad_all(s_arc, 0, LV_PART_KNOB);
+
+    s_ptr = ui_plain(parent);
+    lv_obj_set_size(s_ptr, PTR_W, PTR_L);
+    lv_obj_set_style_radius(s_ptr, PTR_W / 2, 0);
+    lv_obj_set_style_bg_opa(s_ptr, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(s_ptr, UI_COL_WHITE, 0);
+    lv_obj_set_style_transform_pivot_x(s_ptr, PTR_W / 2, 0);
+    lv_obj_set_style_transform_pivot_y(s_ptr, PTR_L / 2, 0);
 
     s_dot = ui_plain(parent);
     lv_obj_set_size(s_dot, DOT_D, DOT_D);
@@ -235,29 +250,50 @@ static void sub_text(int dev, hk_key_t k, char *buf, int cap)
 }
 
 /* Weitere Messwerte (Sensoren, Energie) als kurze Zeile */
-static void extra_text(int dev, hk_key_t main, char *buf, int cap)
+#define EXTRA_MS 3000 /* Zusatzzeile: bei mehreren Werten wechselt sie so oft */
+
+/* Zusatzwerte (Sensor, Energie): immer nur einer, bei mehreren im Wechsel */
+static void extra_text(int dev, hk_key_t main, char *buf, int cap, uint32_t now)
 {
     hk_device_t *d = &hk.m->devices[dev];
     buf[0] = 0;
     if (d->type != HK_T_SENSOR && d->type != HK_T_ENERGY) return;
-    int len = 0, shown = 0;
-    for (int i = 0; i < d->nprops && shown < 3; i++) {
+    int keys[HK_MAX_PROPS], n = 0;
+    for (int i = 0; i < d->nprops && n < HK_MAX_PROPS; i++) {
         hk_key_t k = d->props[i].key;
-        if (k == main || k == HK_K_BATTERY_LOW) continue;
-        char v[16], u[8];
-        main_text(dev, k, v, sizeof v, u, sizeof u);
-        const char *name = k == HK_K_LOAD ? TR("Verbrauch") : k == HK_K_BATTERY ? TR("Akku")
-                         : k == HK_K_GRID ? TR("Netz") : k == HK_K_HUMIDITY ? TR("Feuchte") : "";
-        len += snprintf(buf + len, (size_t)(cap - len), "%s%s%s%s%s%s", shown ? "  ·  " : "", name, name[0] ? " " : "",
-                        v, u[0] ? " " : "", u);
-        shown++;
-        if (len >= cap) break;
+        if (k != main && k != HK_K_BATTERY_LOW) keys[n++] = k;
     }
+    if (!n) return;
+    hk_key_t k = (hk_key_t)keys[(now / EXTRA_MS) % (uint32_t)n];
+    if (n > 1) hk.dirty = true; /* wechselt von selbst */
+    char v[16], u[8];
+    main_text(dev, k, v, sizeof v, u, sizeof u);
+    const char *name = k == HK_K_LOAD ? TR("Verbrauch") : k == HK_K_BATTERY ? TR("Akku")
+                     : k == HK_K_GRID ? TR("Netz") : k == HK_K_HUMIDITY ? TR("Feuchte") : "";
+    snprintf(buf, (size_t)cap, "%s%s%s%s%s", name, name[0] ? " " : "", v, u[0] ? " " : "", u);
+}
+
+/* Zeile mittig in der Scheibe (Abstand pad zum Rand); zu Langes läuft innerhalb durch */
+static void disc_label(lv_obj_t *l, int32_t cy, int32_t pad)
+{
+    const lv_font_t *f = lv_obj_get_style_text_font(l, 0);
+    int32_t h = lv_font_get_line_height(f), top = cy - h / 2;
+    float r = DISC_D / 2.0f - (float)pad, w = 2 * r;
+    for (int i = 0; i < 2; i++) {
+        float dy = (float)(i ? top + h : top) - UI_R, c = r * r - dy * dy;
+        float cw = c > 0 ? 2 * sqrtf(c) : 0;
+        if (cw < w) w = cw;
+    }
+    int32_t wi = w < 40 ? 40 : (int32_t)w;
+    if (lv_label_get_long_mode(l) != LV_LABEL_LONG_MODE_SCROLL_CIRCULAR)
+        lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+    lv_obj_set_size(l, wi, h);
+    lv_obj_set_pos(l, UI_R - wi / 2, top);
+    ui_marquee_fade(l);
 }
 
 void scr_device_render(uint32_t now, float dt, bool shown)
 {
-    (void)now;
     int dev = hk.dev;
     if (!shown || dev < 0 || dev >= hk.m->ndevices) {
         ui_glass_hide(&s_disc);
@@ -268,7 +304,6 @@ void scr_device_render(uint32_t now, float dt, bool shown)
     const lv_color_t tc = hk_type_color(d->type);
     const bool on = hk_ui_dev_active(dev);
     hk_glass_tint(d->type);
-    ui_battery_place(UI_R - ARC_D / 2 + ARC_W + 11); /* Akkusymbol innerhalb des Rings */
     hk_key_t k = main_key(dev);
 
     /* Mitte: Glasscheibe bzw. dunkle Scheibe */
@@ -314,19 +349,68 @@ void scr_device_render(uint32_t now, float dt, bool shown)
         ui_style_color(s_dot, LV_STYLE_SHADOW_COLOR, tc, 0);
     }
 
+    /* Ist-Zeiger: Thermostat zeigt die Ist-Temperatur, Rollladen und Dimmer den Ist-Stand während einer Fahrt
+     * (zwischen zwei Meldungen über die Laufzeit geschätzt, nie über das Ziel hinaus) */
+    float ist = NAN;
+    int travel = 0;
+    if (ring && d->type == HK_T_THERMOSTAT) {
+        const hk_value_t *a = hk_ui_val(dev, HK_K_ACTUAL);
+        if (a->kind == HK_V_NUM) ist = a->num;
+    } else if (ring && (k == HK_K_POSITION || k == HK_K_BRIGHTNESS)) {
+        float srv;
+        uint32_t tms;
+        travel = hk_ui_travel(dev, k, &srv, &tms);
+        if (travel) {
+            if (srv != s_ist_srv) s_ist_srv = srv, s_ist_t = now;
+            float est = srv + (float)travel * (float)(now - s_ist_t) / (float)(tms ? tms : 1) * (hi - lo);
+            float goal = v && v->kind == HK_V_NUM ? v->num : srv;
+            ist = travel > 0 ? fminf(est, goal) : fmaxf(est, goal);
+            hk.dirty = true; /* läuft weiter */
+        } else {
+            s_ist_srv = NAN;
+        }
+    }
+    static int ptr_dev = -1;
+    if (ptr_dev != dev) s_ptr_opa = 0, ptr_dev = dev, s_ist_srv = NAN; /* neues Gerät: Zeiger neu einblenden */
+    bool ptr = !isnan(ist);
+    float pt = ptr ? (ist - lo) / (hi - lo) : s_ptr_pos;
+    if (pt < 0) pt = 0;
+    if (pt > 1) pt = 1;
+    if (s_ptr_opa <= 0.01f && ptr) s_ptr_pos = pt, s_ptr_vel = 0; /* erscheint an seiner Stelle */
+    ui_spring_step(&s_ptr_pos, &s_ptr_vel, pt, dt, UI_SPRING_DIAL);
+    float po = s_ptr_opa + (ptr ? dt : -dt) * 6.0f;
+    s_ptr_opa = po < 0 ? 0 : po > 1 ? 1 : po;
+    if ((ptr && s_ptr_opa < 1) || (!ptr && s_ptr_opa > 0) || fabsf(s_ptr_vel) > 0.001f) hk.dirty = true;
+    ui_vis(s_ptr, s_ptr_opa <= 0.01f);
+    if (s_ptr_opa > 0.01f) {
+        float deg = ARC_START + s_ptr_pos * ARC_SWEEP, ang = deg * 3.14159265f / 180.0f;
+        float rp = (ARC_D - ARC_W) / 2.0f - ARC_W / 2.0f - 3 - PTR_L / 2.0f; /* knapp innen am Ring */
+        lv_obj_set_pos(s_ptr, (int32_t)lroundf(UI_R + cosf(ang) * rp - PTR_W / 2.0f),
+                       (int32_t)lroundf(UI_R + sinf(ang) * rp - PTR_L / 2.0f));
+        ui_style_num(s_ptr, LV_STYLE_TRANSFORM_ROTATION, (int32_t)lroundf((deg - 90) * 10), 0);
+        ui_opa(s_ptr, s_ptr_opa * (glass ? 0.9f : 0.8f));
+    }
+
     /* Kopf: Raum; Mitte: Symbol, Wert, Name, Zustand */
     const char *room = d->room >= 0 ? hk.m->rooms[d->room].name : "";
     ui_text(s_room, room);
     ui_color(s_room, glass ? UI_COL_GLASS_SUB : UI_COL_GREY);
-    ui_label_center(s_room, 68, 16, false); /* unter dem Akkusymbol */
+    ui_label_center(s_room, 50, 16, true);
 
     hk_icon_set(s_icon, d->type, on ? tc : (glass ? UI_COL_LIGHT : UI_COL_GREY), on);
-    lv_obj_set_pos(s_icon, UI_R - 22, UI_R - 112);
+    lv_obj_set_pos(s_icon, UI_R - 22, UI_R - 116);
 
     char val[24], unit[8], sub[48], extra[96];
     main_text(dev, k, val, sizeof val, unit, sizeof unit);
     sub_text(dev, k, sub, sizeof sub);
-    extra_text(dev, k, extra, sizeof extra);
+    if (travel) { /* unterwegs: Richtung und geschätzter Ist-Stand */
+        char n[12];
+        hk_fmt_num(n, sizeof n, ist, 0);
+        const char *what = k == HK_K_BRIGHTNESS ? (travel > 0 ? TR("Wird heller") : TR("Wird dunkler"))
+                                                : (travel > 0 ? TR("Fährt auf") : TR("Fährt zu"));
+        snprintf(sub, sizeof sub, "%s · %s %%", what, n);
+    }
+    extra_text(dev, k, extra, sizeof extra, now);
     ui_opa(s_value, v && v->kind != HK_V_NONE && !v->ack ? 0.7f : 1.0f); /* angefordert, noch nicht bestätigt */
     /* Wert mittig, Einheit klein oben rechts daneben; Lage nur bei neuem Text rechnen */
     static char last_val[24] = "\x01", last_unit[8];
@@ -334,26 +418,32 @@ void scr_device_render(uint32_t now, float dt, bool shown)
         snprintf(last_val, sizeof last_val, "%s", val);
         snprintf(last_unit, sizeof last_unit, "%s", unit);
         bool text_value = !(v && v->kind == HK_V_NUM);
-        ui_style_ptr(s_value, LV_STYLE_TEXT_FONT, ui_font(text_value ? 56 : 84, UI_FONT_LIGHT), 0);
         ui_text(s_value, val);
         ui_text(s_unit, unit);
-        lv_obj_update_layout(s_value);
-        lv_obj_update_layout(s_unit);
-        int32_t vw = lv_obj_get_width(s_value), vh = lv_obj_get_height(s_value);
-        int32_t uw = unit[0] ? lv_obj_get_width(s_unit) + 4 : 0;
-        lv_obj_set_pos(s_value, UI_R - (vw + uw) / 2, UI_R - 20 - vh / 2);
-        if (unit[0]) lv_obj_set_pos(s_unit, UI_R - (vw + uw) / 2 + vw + 4, UI_R - 20 - vh / 2 + vh / 6);
+        /* Wert muss in die Scheibe passen: sonst kleinere Schrift */
+        static const int SIZES[] = {84, 64, 48, 36};
+        int32_t vw = 0, vh = 0, uw = 0;
+        for (int i = text_value ? 2 : 0; i < 4; i++) {
+            ui_style_ptr(s_value, LV_STYLE_TEXT_FONT, ui_font(SIZES[i], UI_FONT_LIGHT), 0);
+            lv_obj_update_layout(s_value);
+            lv_obj_update_layout(s_unit);
+            vw = lv_obj_get_width(s_value), vh = lv_obj_get_height(s_value);
+            uw = unit[0] ? lv_obj_get_width(s_unit) + 4 : 0;
+            if (vw + uw <= DISC_D - 56) break;
+        }
+        lv_obj_set_pos(s_value, UI_R - (vw + uw) / 2, UI_R - 28 - vh / 2);
+        if (unit[0]) lv_obj_set_pos(s_unit, UI_R - (vw + uw) / 2 + vw + 4, UI_R - 28 - vh / 2 + vh / 6);
     }
     ui_vis(s_unit, !unit[0]);
 
     ui_text(s_name, d->name);
-    ui_label_center(s_name, UI_R + 50, 90, false);
+    disc_label(s_name, UI_R + 38, 14);
     ui_text(s_sub, sub);
     ui_vis(s_sub, !sub[0]);
     ui_color(s_sub, on && d->type != HK_T_THERMOSTAT ? tc : (glass ? UI_COL_GLASS_SUB : UI_COL_GREY));
-    ui_label_center(s_sub, UI_R + 80, 110, false);
+    disc_label(s_sub, UI_R + 66, 16);
     ui_text(s_extra, extra);
     ui_vis(s_extra, !extra[0]);
     ui_color(s_extra, glass ? UI_COL_GLASS_SUB : UI_COL_GREY);
-    ui_label_center(s_extra, UI_R + (sub[0] ? 108 : 82), 64, false);
+    disc_label(s_extra, UI_R + (sub[0] ? 90 : 66), 16);
 }

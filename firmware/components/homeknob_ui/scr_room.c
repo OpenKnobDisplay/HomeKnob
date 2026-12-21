@@ -37,7 +37,12 @@
 
 typedef struct {
     lv_obj_t *box, *icon, *name, *state;
+    int dev;      /* zuletzt gezeigtes Gerät (-1 = keins): Aufteilung nur bei Änderung neu */
+    bool sel;     /* war die gewählte Zeile (Lauftext) */
 } row_t;
+
+#define NAME_PX 22       /* Name in der Liste … */
+#define NAME_PX_SMALL 18 /* … kleiner, wenn er sonst nicht passt; reicht auch das nicht, läuft er durch */
 
 static lv_obj_t *s_card_classic, *s_empty, *s_chev[2];
 static ui_glass_t s_cards[NTYPES]; /* eine fertige Glaskarte je Gerätetyp */
@@ -78,6 +83,7 @@ void scr_room_create(lv_obj_t *parent)
     for (int t = 0; t < NTYPES; t++) ui_glass_create(&s_cards[t], parent);
     for (int i = 0; i < ROWS; i++) {
         row_t *r = &s_rows[i];
+        r->dev = -1;
         r->box = ui_plain(parent);
         lv_obj_set_size(r->box, ROW_W, PITCH);
         r->icon = hk_icon_create(r->box, ICON);
@@ -107,6 +113,33 @@ void scr_room_create(lv_obj_t *parent)
     }
     s_empty = ui_label(parent, 22, UI_FONT_REGULAR, UI_COL_GREY);
     ui_label_center(s_empty, CY, 60, false);
+}
+
+/* Zustand so breit wie nötig (nie gekürzt), der Name bekommt den Rest: in voller Größe, sonst kleiner,
+ * sonst läuft er in der gewählten Zeile durch (in den anderen „…“, bis sie gewählt sind) */
+static void row_layout(row_t *r, const char *name, const char *st, bool sel)
+{
+    lv_point_t sz;
+    lv_text_get_size(&sz, st, ui_font(20, UI_FONT_REGULAR), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    int32_t sw = sz.x + 2 > STATE_W ? STATE_W : sz.x + 2;
+    lv_obj_set_width(r->state, sw);
+    lv_label_set_text(r->state, st);
+    int32_t avail = ROW_W - 8 - ICON - 18 - sw - 8 - 12;
+    int px = NAME_PX;
+    lv_text_get_size(&sz, name, ui_font(NAME_PX, UI_FONT_SEMIBOLD), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    bool fits = sz.x <= avail;
+    if (!fits) {
+        px = NAME_PX_SMALL;
+        lv_text_get_size(&sz, name, ui_font(px, UI_FONT_SEMIBOLD), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        fits = sz.x <= avail;
+    }
+    const lv_font_t *f = ui_font(px, UI_FONT_SEMIBOLD);
+    if (lv_obj_get_style_text_font(r->name, 0) != f) lv_obj_set_style_text_font(r->name, f, 0);
+    lv_label_long_mode_t mode = !fits && sel ? LV_LABEL_LONG_MODE_SCROLL_CIRCULAR : LV_LABEL_LONG_MODE_DOTS;
+    if (lv_label_get_long_mode(r->name) != mode) lv_label_set_long_mode(r->name, mode);
+    lv_obj_set_size(r->name, avail, lv_font_get_line_height(f));
+    lv_obj_align(r->name, LV_ALIGN_LEFT_MID, 8 + ICON + 18, 0);
+    lv_label_set_text(r->name, name);
 }
 
 void scr_room_turn(int n)
@@ -279,15 +312,13 @@ void scr_room_render(uint32_t now, float dt, bool shown)
         ui_style_num(r->box, LV_STYLE_TRANSFORM_PIVOT_X, w / 2, 0);
         ui_style_num(r->box, LV_STYLE_TRANSFORM_PIVOT_Y, PITCH / 2, 0);
         ui_opa(r->box, opa);
-        ui_text(r->name, d->name);
-        if (!ui_label_text_is(r->state, st)) { /* Zustand so breit wie nötig, der Name bekommt den Rest */
-            lv_point_t sz;
-            lv_text_get_size(&sz, st, ui_font(20, UI_FONT_REGULAR), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-            int32_t sw = sz.x + 2 > STATE_W ? STATE_W : sz.x + 2;
-            lv_obj_set_width(r->state, sw);
-            lv_obj_set_width(r->name, ROW_W - 8 - ICON - 18 - sw - 8 - 12);
-            lv_label_set_text(r->state, st);
-        }
+        bool is_sel = idx == l->sel;
+        if (!ui_label_text_is(r->state, st) || !ui_label_text_is(r->name, d->name) || r->dev != dev ||
+            r->sel != is_sel)
+            row_layout(r, d->name, st, is_sel);
+        r->dev = dev;
+        r->sel = is_sel;
+        ui_marquee_fade(r->name); /* auch ohne Lauftext: nimmt eine alte Ausblendung wieder weg */
         const hk_value_t *pending = NULL;
         if (d->nprops) pending = hk_ui_val(dev, d->props[0].key);
         ui_color(r->state, on ? tc : (glass ? UI_COL_GLASS_SUB : UI_COL_GREY));

@@ -188,7 +188,7 @@ void hk_nav_page(int delta)
 {
     hk_screen_t ts;
     int tp;
-    if (s_sl != SL_IDLE || hk.screen == HK_SCR_DEVICE) return;
+    if (s_sl != SL_IDLE || hk.screen == HK_SCR_DEVICE || scr_wifi_showing()) return;
     if (!target_of(hk.screen, hk.page, delta, &ts, &tp)) {
         ui_haptic(1); /* Ende: kurzer Stoß statt Umbruch */
         return;
@@ -256,7 +256,7 @@ static void input_cb(lv_event_t *e)
         if (!s_drag.axis && dx * dx + dy * dy > TAP_MAX * TAP_MAX) s_drag.axis = abs(dx) > abs(dy) ? 1 : 2;
         /* Seite folgt dem Finger (nicht aus dem Standby: die erste Berührung weckt nur) */
         if (s_drag.axis == 1 && s_sl == SL_IDLE && (hk.screen == HK_SCR_ROOM || hk.screen == HK_SCR_SETTINGS) &&
-            s_zoom == 0 && s_zoom_to == 0 && !ui_sleeping() &&
+            s_zoom == 0 && s_zoom_to == 0 && !ui_sleeping() && !scr_wifi_showing() &&
             (hk.screen == HK_SCR_SETTINGS || !scr_link_render(lv_tick_get())))
             if (slide_begin()) ui_wake(); /* Bedienung: gedimmtes Display wird hell */
         if (s_sl == SL_DRAG) {
@@ -283,6 +283,10 @@ static void check_long(uint32_t now)
 void hk_nav_tap(int x, int y)
 {
     if (!ui_wake()) return; /* erste Berührung weckt nur */
+    if (scr_wifi_showing()) { /* WLAN-Einrichtung liegt über allem: nur ihr „Abbrechen“ */
+        scr_wifi_tap(x, y);
+        return;
+    }
     if (hk.screen == HK_SCR_SETTINGS) {
         scr_settings_tap(y);
         return;
@@ -297,12 +301,13 @@ void hk_nav_tap(int x, int y)
 
 void hk_nav_long_press(int x, int y)
 {
-    if (!ui_wake() || hk.screen != HK_SCR_ROOM) return;
+    if (!ui_wake() || hk.screen != HK_SCR_ROOM || scr_wifi_showing()) return;
     scr_room_long_press(x, y);
 }
 
 void hk_nav_detent(int n, uint32_t dt_ms)
 {
+    if (scr_wifi_showing()) return;
     if (hk.screen == HK_SCR_DEVICE) scr_device_turn(n, dt_ms);
     else if (hk.screen == HK_SCR_SETTINGS) scr_settings_turn(n);
     else scr_room_turn(n);
@@ -413,7 +418,7 @@ static void step_warm(uint32_t now)
     if (s_warm_done || !ui_glass_on() || s_drag.down || s_sl != SL_IDLE || s_zoom != s_zoom_to) return;
     if (lv_tick_diff(now, s_warm_t) < WARM_EVERY_MS) return;
     s_warm_t = now;
-    if (hk_glass_warm() && scr_room_warm()) s_warm_done = true;
+    if (hk_glass_warm() && scr_room_warm() && scr_settings_warm()) s_warm_done = true;
 }
 
 void hk_nav_tick(uint32_t now, float dt)
@@ -451,7 +456,7 @@ void hk_nav_tick(uint32_t now, float dt)
     }
     ui_opa(s_room, 1 - z);
     ui_style_num(s_device, LV_STYLE_TRANSLATE_Y, (int32_t)(30 * (1 - z)), 0);
-    if (set) hk_glass_tint(HK_T_UNKNOWN);
+    if (set) hk_glass_tint(HK_TINT_SETTINGS);
     bool link = !set && scr_link_render(now);
     if (set) scr_link_render_off();
     backdrop(now);

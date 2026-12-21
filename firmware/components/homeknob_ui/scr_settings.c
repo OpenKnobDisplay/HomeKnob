@@ -11,6 +11,7 @@
 #include "hk_priv.h"
 
 #include "ui_apps.h"
+#include "ui_script.h"
 
 #define MAX_SHOWN 48
 
@@ -60,6 +61,27 @@ void scr_settings_render(uint32_t now, float dt, bool on)
     const int pages = hk_nav_pages();
     scr_opts_render(TR("Einstellungen"), NULL, "opts:hk", opts, n, pages > 8 ? 8 : pages, pages > 8 ? 7 : pages - 1,
                     "", now, dt);
+}
+
+/* Leerlauf: Seite einmal unsichtbar zeichnen (in ein Bild, das gleich wieder verworfen wird). Danach liegen
+ * Schriftzeichen und Glas des Einstellungs-Hintergrunds bereit, der erste Wechsel stockt nicht mehr. */
+bool scr_settings_warm(void)
+{
+    static bool done;
+    if (!s_have || done) return true;
+    done = true;
+    if (hk.screen == HK_SCR_SETTINGS) return true; /* schon offen */
+    hk_type_t tint = hk_glass_tint_type();
+    hk_glass_tint(HK_TINT_SETTINGS);
+    lv_obj_set_hidden(s_box, false);
+    scr_settings_render(lv_tick_get(), 0, true);
+    lv_obj_update_layout(s_box);
+    lv_draw_buf_t *b = ui_snapshot(s_box, LV_COLOR_FORMAT_ARGB8888);
+    if (b) lv_draw_buf_destroy(b);
+    scr_opts_hide();
+    lv_obj_set_hidden(s_box, true);
+    hk_glass_tint(tint);
+    return true;
 }
 
 void scr_settings_tap(int y)

@@ -19,6 +19,10 @@ msgstr "Rejected"
 msgid "Adapter"
 msgstr "Adapter"
 
+#: components/homeknob_ui/scr_link.c
+msgid "Adapter antwortet nicht"
+msgstr "Adapter not responding"
+
 #: components/homeknob_ui/scr_room.c
 msgid "Alles aus"
 msgstr "All off"
@@ -40,20 +44,8 @@ msgid "Bitte aktualisieren"
 msgstr "Please update"
 
 #: components/homeknob_ui/scr_link.c
-msgid "Der Adapter antwortet nicht. Läuft ioBroker mit der Instanz homeknob?"
-msgstr "The adapter does not answer. Is ioBroker running with the instance homeknob?"
-
-#: components/homeknob_ui/scr_link.c
-msgid "Der Adapter im selben Netz meldet sich von selbst."
-msgstr "The adapter on the same network announces itself."
-
-#: components/homeknob_ui/scr_link.c
-msgid "Der Server hat diesen Knob gesperrt."
-msgstr "The server has blocked this knob."
-
-#: components/homeknob_ui/scr_link.c
-msgid "Diesen Code im Adapter eingeben (Reiter Test)"
-msgstr "Enter this code in the adapter (tab Test)"
+msgid "Code im Adapter eingeben"
+msgstr "Enter the code in the adapter"
 
 #: components/homeknob_ui/scr_link.c
 msgid "Eigener Adapter fehlt"
@@ -67,17 +59,13 @@ msgstr "Favorites"
 msgid "Feuchte"
 msgstr "Humidity"
 
-#: components/homeknob_ui/hk_app.c
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_device.c
 msgid "Fährt auf"
 msgstr "Opening"
 
-#: components/homeknob_ui/hk_app.c
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_device.c
 msgid "Fährt zu"
 msgstr "Closing"
-
-#: components/homeknob_ui/scr_link.c
-msgid "Gefunden wurde nur ein anderer Adapter. Zum Wechseln: Einstellungen → Neu koppeln."
-msgstr "Only another adapter was found. To switch: Settings → Pair again."
 
 #: components/homeknob_ui/hk_app.c
 msgid "Geschlossen"
@@ -88,8 +76,8 @@ msgid "Ist %s °C"
 msgstr "Now %s °C"
 
 #: components/homeknob_ui/scr_link.c
-msgid "Kein Adapter im Netz. Läuft ioBroker mit der Instanz homeknob?"
-msgstr "No adapter in the network. Is ioBroker running with the instance homeknob?"
+msgid "Kein Adapter gefunden"
+msgstr "No adapter found"
 
 #: components/homeknob_ui/scr_room.c
 msgid "Keine Geräte in diesem Raum"
@@ -123,6 +111,10 @@ msgstr "Pairing again …"
 msgid "Noch keine Geräte"
 msgstr "No devices yet"
 
+#: components/homeknob_ui/scr_link.c
+msgid "Nur fremder Adapter gefunden"
+msgstr "Only another adapter found"
+
 #: components/homeknob_ui/hk_app.c
 msgid "Nur lesen"
 msgstr "Read only"
@@ -136,16 +128,16 @@ msgid "Ruhig"
 msgstr "Still"
 
 #: components/homeknob_ui/scr_link.c
-msgid "Server und Knob sprechen verschiedene Protokolle."
-msgstr "Server and knob speak different protocol versions."
-
-#: components/homeknob_ui/scr_link.c
 msgid "Suche Adapter …"
 msgstr "Looking for adapter …"
 
 #: components/homeknob_ui/hk_app.c
 msgid "Sucht"
 msgstr "Searching"
+
+#: components/homeknob_ui/scr_link.c
+msgid "Sucht im Heimnetz"
+msgstr "Searching the home network"
 
 #: components/homeknob_ui/hk_app.c
 msgid "sucht selbst im Netz"
@@ -156,8 +148,8 @@ msgid "Szene"
 msgstr "Scene"
 
 #: components/homeknob_ui/hk_app.c
-msgid "Tippen: mit einem Adapter neu koppeln"
-msgstr "Tap: pair with an adapter again"
+msgid "Tippen zum Koppeln"
+msgstr "Tap to pair"
 
 #: components/homeknob_ui/scr_link.c
 msgid "Verbinde …"
@@ -167,9 +159,49 @@ msgstr "Connecting …"
 msgid "Verbrauch"
 msgstr "Load"
 
+#: components/homeknob_ui/scr_link.c
+msgid "Version passt nicht"
+msgstr "Version mismatch"
+
+#: components/homeknob_ui/scr_link.c
+msgid "Vom Adapter gesperrt"
+msgstr "Blocked by the adapter"
+
+#: components/homeknob_ui/scr_device.c
+msgid "Wird dunkler"
+msgstr "Dimming down"
+
+#: components/homeknob_ui/scr_device.c
+msgid "Wird heller"
+msgstr "Dimming up"
+
 #: components/homeknob_ui/scr_device.c
 msgid "Zu"
 msgstr "Closed"
+
+#~ msgid "Der Adapter antwortet nicht. Läuft ioBroker mit der Instanz homeknob?"
+#~ msgstr "The adapter does not answer. Is ioBroker running with the instance homeknob?"
+
+#~ msgid "Der Adapter im selben Netz meldet sich von selbst."
+#~ msgstr "The adapter on the same network announces itself."
+
+#~ msgid "Der Server hat diesen Knob gesperrt."
+#~ msgstr "The server has blocked this knob."
+
+#~ msgid "Diesen Code im Adapter eingeben (Reiter Test)"
+#~ msgstr "Enter this code in the adapter (tab Test)"
+
+#~ msgid "Gefunden wurde nur ein anderer Adapter. Zum Wechseln: Einstellungen → Neu koppeln."
+#~ msgstr "Only another adapter was found. To switch: Settings → Pair again."
+
+#~ msgid "Kein Adapter im Netz. Läuft ioBroker mit der Instanz homeknob?"
+#~ msgstr "No adapter in the network. Is ioBroker running with the instance homeknob?"
+
+#~ msgid "Server und Knob sprechen verschiedene Protokolle."
+#~ msgstr "Server and knob speak different protocol versions."
+
+#~ msgid "Tippen: mit einem Adapter neu koppeln"
+#~ msgstr "Tap: pair with an adapter again"
 
 #~ msgid "Gefunden: %s · %s"
 #~ msgstr "Found: %s · %s"
