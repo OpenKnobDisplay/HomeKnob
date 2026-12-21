@@ -76,6 +76,7 @@ typedef struct {
     /* vom Server */
     hk_link_state_t state;
     char name[HK_NAME_LEN];
+    char label[48]; /* Anzeigename des Servers, z. B. „ioBroker · homeknob.0“ (optional) */
     char code[8];
     bool write;
     bool foreign; /* ein anderer Server wollte koppeln, obwohl ein Schlüssel da ist: weiter suchen */

@@ -226,6 +226,7 @@ static int on_welcome(hk_link_t *l, const hk_jval_t *msg)
         return HK_EV_STATE | HK_EV_DROP;
     }
     const char *server = hk_jget_str(msg, "server", "");
+    copy(l->label, sizeof l->label, hk_jget_str(msg, "label", ""));
     l->foreign = false;
     if (strcmp(status, "ok") == 0) {
         if (strcmp(l->server, server)) { /* Server hat eine neue Kennung: für die Suche merken */

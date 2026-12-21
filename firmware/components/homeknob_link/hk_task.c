@@ -115,6 +115,7 @@ static void publish(bool model, bool layout)
     st->state = s_link.state;
     st->write = s_link.write && s_cfg.allow_write;
     copy(st->name, sizeof st->name, s_link.name);
+    copy(st->label, sizeof st->label, s_link.label);
     copy(st->code, sizeof st->code, s_link.code);
     if (s_link.foreign) st->foreign = true;
     if (s_link.state == HK_LINK_READY || !s_link.key[0]) st->foreign = false;

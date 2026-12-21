@@ -66,7 +66,10 @@ TEST(meldet_sich_mit_schluessel_und_revision)
     start("geheim");
     CHECK(strstr(last(), "\"key\":\"geheim\"") != NULL);
     CHECK(strstr(last(), "\"rev\"") == NULL); /* noch kein Layout */
-    rx("{\"t\":\"welcome\",\"v\":1,\"server\":\"iob-0\",\"status\":\"ok\",\"name\":\"Knob\",\"write\":true}", 0);
+    rx("{\"t\":\"welcome\",\"v\":1,\"server\":\"iob-0\",\"status\":\"ok\",\"name\":\"Knob\",\"write\":true,"
+       "\"label\":\"ioBroker · homeknob.0\"}",
+       0);
+    CHECK(strcmp(L.label, "ioBroker · homeknob.0") == 0);
     CHECK_INT(rx(LAYOUT, 0), HK_EV_LAYOUT | HK_EV_VALUES);
     CHECK_INT(rx(SNAP, 0), HK_EV_VALUES);
     hk_link_closed(&L);
