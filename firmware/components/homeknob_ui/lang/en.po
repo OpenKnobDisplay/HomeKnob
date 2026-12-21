@@ -15,10 +15,6 @@ msgstr "%d on"
 msgid "Abgelehnt"
 msgstr "Rejected"
 
-#: components/homeknob_ui/scr_link.c
-msgid "Adresse des Servers in den Einstellungen eintragen."
-msgstr "Enter the server address in the settings."
-
 #: components/homeknob_ui/scr_room.c
 msgid "Alles aus"
 msgstr "All off"
@@ -44,6 +40,10 @@ msgid "Code im Adapter bestätigen"
 msgstr "Confirm the code in the adapter"
 
 #: components/homeknob_ui/scr_link.c
+msgid "Der Adapter im selben Netz meldet sich von selbst."
+msgstr "The adapter on the same network announces itself."
+
+#: components/homeknob_ui/scr_link.c
 msgid "Der Server hat diesen Knob gesperrt."
 msgstr "The server has blocked this knob."
 
@@ -64,6 +64,10 @@ msgid "Fährt zu"
 msgstr "Closing"
 
 #: components/homeknob_ui/hk_app.c
+msgid "Gefunden: %s · %s"
+msgstr "Found: %s · %s"
+
+#: components/homeknob_ui/hk_app.c
 msgid "Geschlossen"
 msgstr "Closed"
 
@@ -78,10 +82,6 @@ msgstr "Disconnected – connecting …"
 #: components/homeknob_ui/scr_device.c
 msgid "Ist %s °C"
 msgstr "Now %s °C"
-
-#: components/homeknob_ui/scr_link.c
-msgid "Kein Server"
-msgstr "No server"
 
 #: components/homeknob_ui/scr_room.c
 msgid "Keine Geräte in diesem Raum"
@@ -107,9 +107,9 @@ msgstr "Pair again"
 msgid "Neu koppeln …"
 msgstr "Pairing again …"
 
-#: components/homeknob_ui/hk_app.c
-msgid "Noch keine Adresse eingetragen"
-msgstr "No address set yet"
+#: components/homeknob_ui/scr_link.c
+msgid "Nichts gefunden. Läuft der Adapter im selben Netz? Sonst die Adresse in den Einstellungen eintragen."
+msgstr "Nothing found. Is the adapter on the same network? Otherwise enter its address in the settings."
 
 #: components/homeknob_ui/scr_room.c
 msgid "Noch keine Geräte"
@@ -135,6 +135,14 @@ msgstr "Server"
 msgid "Server und Knob sprechen verschiedene Protokolle."
 msgstr "Server and knob speak different protocol versions."
 
+#: components/homeknob_ui/scr_link.c
+msgid "Suche Adapter …"
+msgstr "Looking for adapter …"
+
+#: components/homeknob_ui/hk_app.c
+msgid "Sucht selbst im Netz"
+msgstr "Searches the network"
+
 #: components/homeknob_ui/hk_app.c
 msgid "Szene"
 msgstr "Scene"
@@ -154,3 +162,12 @@ msgstr "connected"
 #: components/homeknob_ui/scr_device.c
 msgid "Zu"
 msgstr "Closed"
+
+#~ msgid "Adresse des Servers in den Einstellungen eintragen."
+#~ msgstr "Enter the server address in the settings."
+
+#~ msgid "Kein Server"
+#~ msgstr "No server"
+
+#~ msgid "Noch keine Adresse eingetragen"
+#~ msgstr "No address set yet"

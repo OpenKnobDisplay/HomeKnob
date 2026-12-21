@@ -394,8 +394,10 @@ static void mod_icon(lv_obj_t *parent, int32_t size)
 static const char *server_hint(void)
 {
     static char t[96];
-    if (!s_cfg.server[0]) return TR("Noch keine Adresse eingetragen");
-    snprintf(t, sizeof t, "%s · %s", s_cfg.server, hk.st.state == HK_LINK_READY ? TR("verbunden") : TR("getrennt"));
+    const char *state = hk.st.state == HK_LINK_READY ? TR("verbunden") : TR("getrennt");
+    if (s_cfg.server[0]) snprintf(t, sizeof t, "%s · %s", s_cfg.server, state);
+    else if (hk.st.found) snprintf(t, sizeof t, TR("Gefunden: %s · %s"), hk.st.host, state);
+    else snprintf(t, sizeof t, "%s", TR("Sucht selbst im Netz"));
     return t;
 }
 

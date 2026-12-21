@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "hk_mdns.h"
 #include "hk_ws.h"
 
 #include <errno.h>
@@ -22,6 +23,9 @@
 #define QUEUE_LEN 32
 #define RECV_WAIT_MS 30
 #define CONNECT_TIMEOUT_MS 3000
+#define SEARCH_MS 3000        /* so lange je Suche auf Antworten warten */
+#define SEARCH_PAUSE_MS 5000  /* Pause nach einer erfolglosen Suche */
+#define FOUND_MAX_FAILS 3     /* so oft darf ein gefundener Server nicht antworten, dann neu suchen */
 
 typedef enum { C_WATCH, C_SET, C_INFO, C_EVENT } cmd_type_t;
 
@@ -51,6 +55,8 @@ static hk_model_t *s_pub;     /* veröffentlichtes Modell */
 static bool s_active = true, s_online = true, s_retry, s_forget, s_reconfig;
 static char s_host[64];
 static int s_port;
+static char s_found[48]; /* per mDNS gefunden (nur im Task, gespiegelt in s_status) */
+static int s_found_port;
 
 /* nur im Task */
 static hk_model_t *s_model;
@@ -206,9 +212,43 @@ static void *task(void *arg)
             publish(false, false);
         }
         const bool stuck = s_link.state == HK_LINK_REJECTED || s_link.state == HK_LINK_VERSION;
-        if (!active || !host[0] || stuck) {
+        if (!active || stuck) {
             pause_ms(1000);
             continue;
+        }
+        /* keine Adresse eingetragen: den Server im Netz suchen (er kündigt sich per mDNS an) */
+        const bool searched = !host[0];
+        if (searched) {
+            if (!s_found[0]) {
+                pthread_mutex_lock(&s_lock);
+                s_status.searching = true;
+                s_status.seq++;
+                pthread_mutex_unlock(&s_lock);
+                hk_mdns_result_t r;
+                bool ok = hk_mdns_find(&r, SEARCH_MS);
+                pthread_mutex_lock(&s_lock);
+                s_status.searching = false;
+                if (ok) {
+                    copy(s_found, sizeof s_found, r.host);
+                    s_found_port = r.port;
+                    copy(s_status.host, sizeof s_status.host, r.host);
+                    s_status.port = r.port;
+                    copy(s_status.found_name, sizeof s_status.found_name, r.name);
+                    s_status.found = true;
+                    s_status.searches = 0;
+                    fails = 0;
+                } else if (s_status.searches < 60000) {
+                    s_status.searches++;
+                }
+                s_status.seq++;
+                pthread_mutex_unlock(&s_lock);
+                if (!ok) {
+                    pause_ms(SEARCH_PAUSE_MS);
+                    continue;
+                }
+            }
+            copy(host, sizeof host, s_found);
+            port = s_found_port;
         }
 
         set_error("", true);
@@ -217,6 +257,14 @@ static void *task(void *arg)
             set_error(err ? err : "keine Verbindung", false);
             uint32_t wait = BACKOFF[fails < 4 ? fails : 4];
             fails++;
+            if (searched && fails >= FOUND_MAX_FAILS) { /* Adresse veraltet? neu suchen */
+                s_found[0] = 0;
+                fails = 0;
+                pthread_mutex_lock(&s_lock);
+                s_status.found = false;
+                s_status.seq++;
+                pthread_mutex_unlock(&s_lock);
+            }
             pause_ms(wait);
             continue;
         }

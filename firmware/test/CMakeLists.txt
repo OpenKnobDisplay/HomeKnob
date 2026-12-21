@@ -24,7 +24,7 @@ add_compile_options(-Wall -Wextra)
 add_subdirectory(../components/homeknob_link "${CMAKE_BINARY_DIR}/homeknob_link")
 
 enable_testing()
-foreach(t test_json test_model test_link)
+foreach(t test_json test_model test_link test_mdns)
   add_executable(${t} ${t}.c)
   target_link_libraries(${t} PRIVATE homeknob_link)
   add_test(NAME ${t} COMMAND ${t})

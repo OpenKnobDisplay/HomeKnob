@@ -34,7 +34,11 @@ typedef struct {
     uint32_t refused_seq;  /* ein Befehl wurde abgelehnt (refused) */
     hk_link_state_t state;
     bool connecting;       /* gerade beim Verbinden */
-    bool configured;       /* Serveradresse eingetragen */
+    bool configured;       /* Serveradresse eingetragen (sonst sucht der Task selbst, mDNS) */
+    bool searching;        /* sucht den Server im Netz */
+    bool found;            /* host/port stammen aus der Suche */
+    uint16_t searches;     /* erfolglose Suchen seit dem Start (für einen Hinweis nach einer Weile) */
+    char found_name[48];   /* Name des gefundenen Servers */
     bool write;            /* Server erlaubt Befehle (und allow_write) */
     char host[64];
     int port;

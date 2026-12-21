@@ -30,7 +30,7 @@ void scr_link_create(lv_obj_t *parent)
     lv_label_set_long_mode(s_text, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_width(s_text, 330);
     lv_obj_set_style_text_align(s_text, LV_TEXT_ALIGN_CENTER, 0);
-    s_spin = ui_spinner_create(s_root, UI_R, UI_R - 40, 34);
+    s_spin = ui_spinner_create(s_root, UI_R, UI_R - 22, 30);
     s_pill = ui_pill_create(s_root, 20, 48);
     /* kleiner Hinweis über der Bedienung bei kurzer Unterbrechung */
     s_badge = ui_label(parent, 16, UI_FONT_REGULAR, UI_COL_GREY);
@@ -49,10 +49,13 @@ bool scr_link_render(uint32_t now)
     bool spin = false, retry = false;
     if (hk.demo) {
         full = false;
-    } else if (!st->configured) {
+    } else if (!st->configured && !st->found && !have) {
+        /* keine Adresse eingetragen: der Knob sucht den Adapter selbst */
         full = true;
-        title = TR("Kein Server");
-        text = TR("Adresse des Servers in den Einstellungen eintragen.");
+        title = TR("Suche Adapter …");
+        text = st->searches >= 6 ? TR("Nichts gefunden. Läuft der Adapter im selben Netz? Sonst die Adresse in den Einstellungen eintragen.")
+                                 : TR("Der Adapter im selben Netz meldet sich von selbst.");
+        spin = true;
     } else if (st->state == HK_LINK_PAIRING) {
         full = true;
         title = TR("Koppeln");
@@ -73,7 +76,7 @@ bool scr_link_render(uint32_t now)
     } else if (st->state != HK_LINK_READY && !have) {
         full = true;
         title = TR("Verbinde …");
-        text = st->error[0] ? st->error : st->host;
+        text = st->error[0] ? st->error : st->found_name[0] ? st->found_name : st->host;
         spin = true;
     }
     ui_vis(s_root, !full);
@@ -86,7 +89,7 @@ bool scr_link_render(uint32_t now)
     }
     if (!full) return false;
     ui_text(s_title, title);
-    ui_label_center(s_title, code[0] ? 118 : 150, 80, false);
+    ui_label_center(s_title, code[0] ? 118 : spin ? 140 : 150, 24, false); /* über dem Kreisel */
     ui_vis(s_code, !code[0]);
     if (code[0]) {
         ui_text(s_code, code);
