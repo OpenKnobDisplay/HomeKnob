@@ -93,10 +93,12 @@ void hk_nav_page(int delta);
 /** Seiten für die Punkte der Kopfzeile: Räume (und Favoriten), dazu die Einstellungen (eigenständig) */
 int hk_nav_pages(void);
 void hk_nav_open_settings(void);
+bool hk_nav_sliding(void); /* Blättern zwischen Seiten läuft */
 
 /* scr_settings.c (nur eigenständig, nicht in KnobOS) */
 void scr_settings_create(lv_obj_t *parent);
 bool scr_settings_available(void);
+lv_obj_t *scr_settings_obj(void); /* Behälter der Seite (Blättern), NULL in KnobOS */
 void scr_settings_render(uint32_t now, float dt, bool on);
 void scr_settings_tap(int y);
 void scr_settings_turn(int step);

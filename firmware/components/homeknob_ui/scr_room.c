@@ -27,7 +27,7 @@
 #define CARD_H 92
 #define ICON 40
 #define ROW_W (CARD_W - 28)
-#define STATE_W 120 /* höchstens; sonst so breit wie der Text */
+#define STATE_W 150 /* höchstens; sonst so breit wie der Text */
 #define HIT_CARD 1
 #define HIT_ROW 10   /* + Abstand zur Mitte + 3 */
 #define HEAD_DY 22   /* Kopfzeile tiefer als im Kern: oben ist der Kreis zu eng */
@@ -51,7 +51,6 @@ static row_t s_rows[ROWS];
 static uint16_t s_devs[HK_MAX_DEVICES];
 static int s_n;
 static char s_key[24];
-static int s_last_page = -2;
 
 static ui_list_t *list(void)
 {
@@ -98,7 +97,7 @@ void scr_room_create(lv_obj_t *parent)
     s_head.dy = HEAD_DY;
     ui_header_create(&s_head, parent);
     for (int i = 0; i < 2; i++) { /* Hinweis: hier lässt sich zum Nachbarraum wischen */
-        s_chev[i] = lv_line_create(parent);
+        s_chev[i] = lv_line_create(lv_obj_get_parent(parent)); /* fest am Rand: blättert nicht mit */
         lv_line_set_points(s_chev[i], i ? CHEV_R : CHEV_L, 3);
         lv_obj_set_style_line_width(s_chev[i], 3, 0);
         lv_obj_set_style_line_rounded(s_chev[i], true, 0);
@@ -194,6 +193,10 @@ bool scr_room_warm(void)
 void scr_room_render(uint32_t now, float dt, bool shown)
 {
     (void)dt;
+    if (!shown || hk.screen != HK_SCR_ROOM || hk_nav_sliding()) {
+        ui_vis(s_chev[0], true);
+        ui_vis(s_chev[1], true);
+    }
     if (!shown) {
         cards_hide(-1);
         s_card_shown = -1;
@@ -201,10 +204,6 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     }
     s_n = hk_ui_page_devices(hk.page, s_devs, HK_MAX_DEVICES);
     ui_list_t *l = list();
-    if (hk.page != s_last_page) { /* anderer Raum: Liste blendet gestaffelt ein */
-        s_last_page = hk.page;
-        l->appear_t = UI_APPEAR_NEXT;
-    }
     const bool glass = ui_glass_on();
     const int sel_dev = s_n ? s_devs[l->sel] : -1;
     const hk_type_t sel_type = sel_dev >= 0 ? hk.m->devices[sel_dev].type : HK_T_UNKNOWN;
@@ -222,8 +221,10 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     else snprintf(sub, sizeof sub, "%s", s_n ? TR("Alles aus") : "");
     const int pages = hk_nav_pages();
     ui_header_set(&s_head, hk_ui_page_title(hk.page), sub, pages, hk.page);
-    ui_vis(s_chev[0], hk.page <= 0);
-    ui_vis(s_chev[1], hk.page >= pages - 1);
+    if (hk.screen == HK_SCR_ROOM && !hk_nav_sliding()) {
+        ui_vis(s_chev[0], hk.page <= 0);
+        ui_vis(s_chev[1], hk.page >= pages - 1);
+    }
     ui_opa(s_chev[0], 0.35f);
     ui_opa(s_chev[1], 0.35f);
 

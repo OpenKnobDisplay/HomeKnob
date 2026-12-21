@@ -10,11 +10,13 @@
  * Im Glas-Design liegt dahinter der getönte Hintergrund des gewählten Gerätetyps; wechselt der Typ, blendet
  * der neue über den alten.
  *
- * Raumwechsel: Die Seite folgt beim Wischen dem Finger. Beim Loslassen gleitet sie weiter hinaus, der neue
- * Raum kommt von der anderen Seite herein (oder sie federt zurück). Verschoben wird nur die Ebene des Raums,
- * Hintergrund und Glas werden dabei nicht neu gerechnet.
+ * Raumwechsel wie beim Blättern in SoKnob: Zu Beginn des Wischens wird die sichtbare Seite einmal als Bild
+ * festgehalten (mit Transparenz, ohne Hintergrund). Danach zeigt die Ebene des Raums schon den Nachbarraum,
+ * live und daneben; beide folgen dem Finger in dieselbe Richtung. Beim Loslassen gleitet der neue Raum
+ * ganz herein oder alles federt zurück. Die Einstellungen (rechts vom letzten Raum) blättern genauso.
  */
 #include "hk_priv.h"
+#include "ui_script.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -24,9 +26,8 @@
 #define LONG_PRESS_MS 550
 #define ZOOM_MS 300       /* Raum ↔ Gerät */
 #define BG_FADE_MS 320    /* Hintergrund wechselt die Tönung */
-#define SLIDE_PX 150      /* so weit gleitet die Seite hinaus, bevor der neue Raum hereinkommt */
-#define SLIDE_OUT_MS 110
-#define SLIDE_IN_MS 240
+#define PAGE_PX 400       /* Abstand zweier Seiten beim Blättern */
+#define SLIDE_MS 280      /* Loslassen: hinein- bzw. zurückgleiten */
 #define SLIDE_RUBBER 0.25f /* am Ende: Seite folgt dem Finger nur gedämpft */
 #define WARM_EVERY_MS 120  /* Leerlauf: so oft eine Farbe bzw. Karte vorab rechnen */
 
@@ -47,11 +48,15 @@ static struct {
 } s_drag;
 
 /* Blättern zwischen Räumen */
-typedef enum { SL_IDLE, SL_DRAG, SL_OUT, SL_IN, SL_BACK } slide_t;
+typedef enum { SL_IDLE, SL_DRAG, SL_FINISH, SL_CANCEL } slide_t;
 static slide_t s_sl;
-static float s_slide, s_slide_from; /* Versatz der Raumebene in px */
+static float s_slide, s_slide_from; /* Versatz der alten Seite in px (folgt dem Finger) */
 static uint32_t s_slide_t0;
-static int s_slide_delta; /* Ziel beim Hinausgleiten: +1 nächster Raum, -1 voriger */
+static int s_dir;                   /* die live gezeigte Seite liegt in dieser Richtung, 0 = keine (Ende) */
+static hk_screen_t s_orig_screen;   /* Seite beim Beginn */
+static int s_orig_page;
+static lv_obj_t *s_snap_img;        /* Bild der alten Seite */
+static lv_draw_buf_t *s_snap;
 static uint32_t s_warm_t;
 static bool s_warm_done;
 
@@ -85,59 +90,105 @@ void hk_nav_open_settings(void)
     hk.dirty = true;
 }
 
-/* Gibt es in dieser Richtung eine Seite (Raum oder Einstellungen)? */
-static bool page_exists(int delta)
+/* Seite in Richtung delta von (screen, page): Raum, Einstellungen (hinter dem letzten Raum) oder keine */
+static bool target_of(hk_screen_t screen, int page, int delta, hk_screen_t *ts, int *tp)
 {
-    int p = hk.page + delta;
-    if (p == hk.npages && scr_settings_available()) return true;
-    return hk.npages >= 2 && p >= 0 && p < hk.npages;
+    if (screen == HK_SCR_SETTINGS) { /* von den Einstellungen nur zurück zum letzten Raum */
+        if (delta >= 0 || !hk.npages) return false;
+        *ts = HK_SCR_ROOM, *tp = hk.npages - 1;
+        return true;
+    }
+    int p = page + delta;
+    if (p == hk.npages && scr_settings_available()) {
+        *ts = HK_SCR_SETTINGS, *tp = page;
+        return true;
+    }
+    if (p < 0 || p >= hk.npages) return false;
+    *ts = HK_SCR_ROOM, *tp = p;
+    return true;
 }
 
-static void slide_start(slide_t sl, float from)
+static void apply(hk_screen_t screen, int page)
 {
-    s_sl = sl;
-    s_slide_from = from;
-    s_slide_t0 = lv_tick_get();
+    hk.screen = screen;
+    hk.page = page;
+    s_zoom = s_zoom_to = 0;
     hk.dirty = true;
 }
 
-static void page_switch(int delta);
+static lv_obj_t *page_obj(void) { return hk.screen == HK_SCR_SETTINGS ? scr_settings_obj() : s_room; }
+
+/* Blättern beginnt: sichtbare Seite festhalten */
+static bool slide_begin(void)
+{
+    if (s_sl != SL_IDLE) return false;
+    s_orig_screen = hk.screen;
+    s_orig_page = hk.page;
+    s_dir = 0;
+    s_slide = 0;
+    s_snap = ui_snapshot(page_obj(), LV_COLOR_FORMAT_ARGB8888);
+    if (s_snap) lv_image_set_src(s_snap_img, s_snap);
+    s_sl = SL_DRAG;
+    return true;
+}
+
+/* live gezeigte Seite: Nachbar in Richtung dir (falls es ihn gibt), sonst die alte */
+static void slide_dir(int dir)
+{
+    hk_screen_t ts;
+    int tp;
+    if (!s_snap || !target_of(s_orig_screen, s_orig_page, dir, &ts, &tp)) dir = 0;
+    if (dir == s_dir) return;
+    s_dir = dir;
+    if (dir) apply(ts, tp);
+    else apply(s_orig_screen, s_orig_page);
+}
+
+static void slide_release(bool finish)
+{
+    s_sl = finish && s_dir ? SL_FINISH : SL_CANCEL;
+    s_slide_from = s_slide;
+    s_slide_t0 = lv_tick_get();
+    if (s_sl == SL_FINISH) ui_haptic(0);
+    hk.dirty = true;
+}
+
+static void slide_end(void)
+{
+    if (s_sl == SL_FINISH) {
+        if (hk.screen == HK_SCR_ROOM) hk_ui_remember_page();
+    } else {
+        apply(s_orig_screen, s_orig_page);
+    }
+    lv_image_set_src(s_snap_img, NULL);
+    if (s_snap) lv_draw_buf_destroy(s_snap);
+    s_snap = NULL;
+    s_sl = SL_IDLE;
+    s_slide = 0;
+    s_dir = 0;
+    hk.dirty = true;
+}
+
+bool hk_nav_sliding(void) { return s_sl != SL_IDLE; }
 
 void hk_nav_page(int delta)
 {
-    if (hk.screen == HK_SCR_SETTINGS) { /* Einstellungen: nur zurück nach rechts */
-        if (delta < 0 && hk.npages) {
-            hk_nav_back();
-            slide_start(SL_IN, -SLIDE_PX); /* letzter Raum kommt von links */
-        } else {
-            ui_haptic(1);
-        }
-        return;
-    }
-    if (hk.screen == HK_SCR_ROOM && page_exists(delta)) { /* erst hinausgleiten, dann wechseln */
-        s_slide_delta = delta;
-        slide_start(SL_OUT, s_slide);
-        ui_haptic(0);
-        return;
-    }
-    page_switch(delta);
-}
-
-static void page_switch(int delta)
-{
-    int p = hk.page + delta;
-    if (p == hk.npages && scr_settings_available()) { /* hinter dem letzten Raum: Einstellungen */
-        hk_nav_open_settings();
-        return;
-    }
-    if (hk.npages < 2) return;
-    if (p < 0 || p >= hk.npages) {
+    hk_screen_t ts;
+    int tp;
+    if (s_sl != SL_IDLE || hk.screen == HK_SCR_DEVICE) return;
+    if (!target_of(hk.screen, hk.page, delta, &ts, &tp)) {
         ui_haptic(1); /* Ende: kurzer Stoß statt Umbruch */
         return;
     }
-    hk.page = p;
-    hk_ui_remember_page();
-    hk.dirty = true;
+    if (!slide_begin()) return;
+    slide_dir(delta);
+    if (!s_dir) { /* kein Bild (Speicher): sofort wechseln */
+        slide_end();
+        apply(ts, tp);
+        if (ts == HK_SCR_ROOM) hk_ui_remember_page();
+        return;
+    }
+    slide_release(true);
 }
 
 void hk_nav_layout_changed(void)
@@ -153,10 +204,13 @@ static void on_release(void)
 {
     if (!s_drag.down) return;
     s_drag.down = false;
-    bool dragging = s_sl == SL_DRAG;
-    if (dragging) slide_start(SL_BACK, s_slide); /* zurückfedern, außer es folgt ein Seitenwechsel */
     if (s_drag.long_done) return;
     int32_t dx = s_drag.last.x - s_drag.p0.x, dy = s_drag.last.y - s_drag.p0.y;
+    if (s_sl == SL_DRAG) { /* Blättern: hinein oder zurück */
+        slide_release(abs(dx) >= SWIPE_MIN);
+        if (!s_dir && abs(dx) >= SWIPE_MIN) ui_haptic(1); /* Ende */
+        return;
+    }
     if (dx * dx + dy * dy < TAP_MAX * TAP_MAX) {
         hk_nav_tap(s_drag.p0.x, s_drag.p0.y);
         return;
@@ -164,16 +218,14 @@ static void on_release(void)
     if (!ui_wake()) return;
     if (hk.screen == HK_SCR_SETTINGS) {
         if (abs(dx) > abs(dy) && abs(dx) >= SWIPE_MIN) hk_nav_page(dx < 0 ? 1 : -1);
-        else if (abs(dy) >= SWIPE_MIN) scr_settings_turn(dy < 0 ? 3 : -3);
+        else if (abs(dy) >= SWIPE_MIN && abs(dy) > abs(dx)) scr_settings_turn(dy < 0 ? 3 : -3);
         return;
     }
     if (abs(dx) > abs(dy) && abs(dx) >= SWIPE_MIN) {
         if (hk.screen == HK_SCR_DEVICE) {
             if (dx > 0) hk_nav_back();
         } else {
-            int delta = dx < 0 ? 1 : -1;
-            if (page_exists(delta)) hk_nav_page(delta);
-            else ui_haptic(1); /* Ende: zurückfedern */
+            hk_nav_page(dx < 0 ? 1 : -1);
         }
     } else if (abs(dy) >= SWIPE_MIN && hk.screen == HK_SCR_ROOM) {
         scr_room_turn(dy < 0 ? 2 : -2); /* Wischen hoch/runter blättert in der Liste */
@@ -194,11 +246,14 @@ static void input_cb(lv_event_t *e)
         s_drag.last = p;
         int32_t dx = p.x - s_drag.p0.x, dy = p.y - s_drag.p0.y;
         if (!s_drag.axis && dx * dx + dy * dy > TAP_MAX * TAP_MAX) s_drag.axis = abs(dx) > abs(dy) ? 1 : 2;
-        /* Raum folgt dem Finger (nicht aus dem Standby: die erste Berührung weckt nur) */
-        if (s_drag.axis == 1 && hk.screen == HK_SCR_ROOM && s_zoom == 0 && !ui_sleeping() &&
-            (s_sl == SL_IDLE || s_sl == SL_DRAG || s_sl == SL_BACK) && !scr_link_render(lv_tick_get())) {
-            s_sl = SL_DRAG;
-            s_slide = page_exists(dx < 0 ? 1 : -1) ? (float)dx : (float)dx * SLIDE_RUBBER;
+        /* Seite folgt dem Finger (nicht aus dem Standby: die erste Berührung weckt nur) */
+        if (s_drag.axis == 1 && s_sl == SL_IDLE && (hk.screen == HK_SCR_ROOM || hk.screen == HK_SCR_SETTINGS) &&
+            s_zoom == 0 && s_zoom_to == 0 && !ui_sleeping() &&
+            (hk.screen == HK_SCR_SETTINGS || !scr_link_render(lv_tick_get())))
+            slide_begin();
+        if (s_sl == SL_DRAG) {
+            slide_dir(dx < 0 ? 1 : -1);
+            s_slide = s_dir ? (float)dx : (float)dx * SLIDE_RUBBER;
             hk.dirty = true;
         }
     } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
@@ -286,6 +341,9 @@ void hk_nav_create(lv_obj_t *parent)
         lv_obj_set_pos(s_bg[i], 0, 0);
         lv_obj_set_hidden(s_bg[i], true);
     }
+    s_snap_img = lv_image_create(s_root); /* alte Seite beim Blättern, über dem Hintergrund */
+    lv_obj_set_pos(s_snap_img, 0, 0);
+    lv_obj_set_hidden(s_snap_img, true);
     s_room = ui_plain(s_root);
     lv_obj_set_size(s_room, UI_D, UI_D);
     s_device = ui_plain(s_root);
@@ -326,40 +384,19 @@ static void backdrop(uint32_t now)
     if (t < 1) hk.dirty = true;
 }
 
-/* Gleiten der Raumseite: hinaus, Wechsel, herein bzw. zurück */
+/* Loslassen: neue Seite gleitet ganz herein (alte hinaus) bzw. beide zurück */
 static void step_slide(uint32_t now)
 {
-    if (s_sl == SL_IDLE || s_sl == SL_DRAG) return;
+    if (s_sl != SL_FINISH && s_sl != SL_CANCEL) return;
     hk.dirty = true;
-    uint32_t el = lv_tick_diff(now, s_slide_t0);
-    if (s_sl == SL_OUT) {
-        float to = s_slide_delta > 0 ? -SLIDE_PX : SLIDE_PX;
-        float t = (float)el / SLIDE_OUT_MS;
-        if (t < 1) {
-            s_slide = s_slide_from + (to - s_slide_from) * t * t; /* beschleunigt hinaus */
-            return;
-        }
-        bool to_settings = hk.page + s_slide_delta == hk.npages;
-        if (to_settings) {
-            s_sl = SL_IDLE;
-            s_slide = 0;
-            hk_nav_open_settings();
-            return;
-        }
-        page_switch(s_slide_delta);
-        slide_start(SL_IN, -to); /* neuer Raum kommt von der anderen Seite */
-        s_slide = -to;
-        return;
-    }
-    float dur = s_sl == SL_IN ? SLIDE_IN_MS : SLIDE_IN_MS * 0.8f;
-    float t = (float)el / dur;
+    float to = s_sl == SL_FINISH ? (float)(-s_dir * PAGE_PX) : 0;
+    float t = (float)lv_tick_diff(now, s_slide_t0) / SLIDE_MS;
     if (t >= 1) {
-        s_sl = SL_IDLE;
-        s_slide = 0;
+        slide_end();
         return;
     }
     float e = 1 - (1 - t) * (1 - t) * (1 - t); /* bremst zum Ende */
-    s_slide = s_slide_from * (1 - e);
+    s_slide = s_slide_from + (to - s_slide_from) * e;
 }
 
 /* Leerlauf: Farben und Glaskarten vorab rechnen, damit der erste Wechsel zu einem Typ nicht stockt */
@@ -393,9 +430,17 @@ void hk_nav_tick(uint32_t now, float dt)
     ui_vis(s_device, z <= 0 || set);
     ui_opa(s_device, z);
     ui_style_num(s_room, LV_STYLE_TRANSLATE_Y, (int32_t)(-24 * z), 0);
-    ui_style_num(s_room, LV_STYLE_TRANSLATE_X, (int32_t)s_slide, 0);
-    float sl = 1.0f - fminf(fabsf(s_slide) / SLIDE_PX, 1.0f) * 0.85f; /* hinaus blasser */
-    ui_opa(s_room, (1 - z) * sl);
+    /* Blättern: alte Seite als Bild bei s_slide, die live gezeigte daneben */
+    const int32_t live_x = (int32_t)(s_dir ? s_slide + s_dir * PAGE_PX : s_slide);
+    ui_style_num(s_room, LV_STYLE_TRANSLATE_X, hk.screen == HK_SCR_ROOM ? live_x : 0, 0);
+    if (scr_settings_obj()) ui_style_num(scr_settings_obj(), LV_STYLE_TRANSLATE_X, set ? live_x : 0, 0);
+    const bool snap = s_snap && s_sl != SL_IDLE && s_dir;
+    ui_vis(s_snap_img, !snap);
+    if (snap) {
+        lv_obj_set_x(s_snap_img, (int32_t)s_slide);
+        ui_opa(s_snap_img, 1.0f - fminf(fabsf(s_slide) / PAGE_PX, 1.0f) * 0.7f);
+    }
+    ui_opa(s_room, 1 - z);
     ui_style_num(s_device, LV_STYLE_TRANSLATE_Y, (int32_t)(30 * (1 - z)), 0);
     if (set) hk_glass_tint(HK_T_UNKNOWN);
     bool link = !set && scr_link_render(now);

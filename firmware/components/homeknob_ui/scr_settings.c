@@ -20,6 +20,8 @@ static bool s_have;
 
 bool scr_settings_available(void) { return s_have; }
 
+lv_obj_t *scr_settings_obj(void) { return s_box; }
+
 void scr_settings_create(lv_obj_t *parent)
 {
     if (ui_apps_running()) return; /* KnobOS: App „Einstellungen“ */
