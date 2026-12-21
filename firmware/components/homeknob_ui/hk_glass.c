@@ -47,7 +47,7 @@ static tint_t *make(hk_type_t t)
     ui_glass_make_gradient(col, fs, x->frost);
     ui_img_resize(x->frost, fs, fs, tmp, UI_D, UI_D);
     ui_img_color(tmp, n, 1.0f, UI_GLASS_BACKDROP);
-    ui_img_to_rgb565(tmp, UI_D, UI_D, x->bd, true);
+    ui_img_to_rgb565_fine(tmp, UI_D, UI_D, x->bd); /* Fehlerverteilung: dunkle Verläufe ohne Stufen */
     free(tmp);
     lv_image_dsc_t *d = &x->dsc;
     memset(d, 0, sizeof *d);

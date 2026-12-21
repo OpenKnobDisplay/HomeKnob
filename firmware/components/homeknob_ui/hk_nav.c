@@ -19,6 +19,7 @@
 #include "ui_script.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #define TAP_MAX 18        /* px: bis hierhin ist es ein Tippen */
@@ -128,6 +129,7 @@ static bool slide_begin(void)
     s_slide = 0;
     s_snap = ui_snapshot(page_obj(), LV_COLOR_FORMAT_ARGB8888);
     if (s_snap) lv_image_set_src(s_snap_img, s_snap);
+    else printf("[hk] Blättern: kein Bild der Seite (Speicher), wechsle direkt\n");
     s_sl = SL_DRAG;
     return true;
 }
@@ -137,16 +139,24 @@ static void slide_dir(int dir)
 {
     hk_screen_t ts;
     int tp;
-    if (!s_snap || !target_of(s_orig_screen, s_orig_page, dir, &ts, &tp)) dir = 0;
+    if (!target_of(s_orig_screen, s_orig_page, dir, &ts, &tp)) dir = 0;
     if (dir == s_dir) return;
     s_dir = dir;
+    if (!s_snap) return; /* ohne Bild: erst beim Loslassen wechseln (slide_end) */
     if (dir) apply(ts, tp);
     else apply(s_orig_screen, s_orig_page);
 }
 
+static void slide_end(void);
+
 static void slide_release(bool finish)
 {
     s_sl = finish && s_dir ? SL_FINISH : SL_CANCEL;
+    if (!s_snap) { /* kein Bild: ohne Gleiten wechseln bzw. bleiben */
+        if (s_sl == SL_FINISH) ui_haptic(0);
+        slide_end();
+        return;
+    }
     s_slide_from = s_slide;
     s_slide_t0 = lv_tick_get();
     if (s_sl == SL_FINISH) ui_haptic(0);
@@ -156,6 +166,9 @@ static void slide_release(bool finish)
 static void slide_end(void)
 {
     if (s_sl == SL_FINISH) {
+        hk_screen_t ts;
+        int tp;
+        if (!s_snap && s_dir && target_of(s_orig_screen, s_orig_page, s_dir, &ts, &tp)) apply(ts, tp);
         if (hk.screen == HK_SCR_ROOM) hk_ui_remember_page();
     } else {
         apply(s_orig_screen, s_orig_page);
@@ -182,13 +195,7 @@ void hk_nav_page(int delta)
     }
     if (!slide_begin()) return;
     slide_dir(delta);
-    if (!s_dir) { /* kein Bild (Speicher): sofort wechseln */
-        slide_end();
-        apply(ts, tp);
-        if (ts == HK_SCR_ROOM) hk_ui_remember_page();
-        return;
-    }
-    slide_release(true);
+    slide_release(true); /* ohne Bild wechselt das sofort */
 }
 
 void hk_nav_layout_changed(void)
@@ -206,7 +213,8 @@ static void on_release(void)
     s_drag.down = false;
     if (s_drag.long_done) return;
     int32_t dx = s_drag.last.x - s_drag.p0.x, dy = s_drag.last.y - s_drag.p0.y;
-    if (s_sl == SL_DRAG) { /* Blättern: hinein oder zurück */
+    if (s_sl == SL_DRAG) { /* Blättern: hinein oder zurück (zählt als Bedienung: Dimmen beginnt neu) */
+        ui_wake();
         slide_release(abs(dx) >= SWIPE_MIN);
         if (!s_dir && abs(dx) >= SWIPE_MIN) ui_haptic(1); /* Ende */
         return;
@@ -250,7 +258,7 @@ static void input_cb(lv_event_t *e)
         if (s_drag.axis == 1 && s_sl == SL_IDLE && (hk.screen == HK_SCR_ROOM || hk.screen == HK_SCR_SETTINGS) &&
             s_zoom == 0 && s_zoom_to == 0 && !ui_sleeping() &&
             (hk.screen == HK_SCR_SETTINGS || !scr_link_render(lv_tick_get())))
-            slide_begin();
+            if (slide_begin()) ui_wake(); /* Bedienung: gedimmtes Display wird hell */
         if (s_sl == SL_DRAG) {
             slide_dir(dx < 0 ? 1 : -1);
             s_slide = s_dir ? (float)dx : (float)dx * SLIDE_RUBBER;
@@ -431,10 +439,11 @@ void hk_nav_tick(uint32_t now, float dt)
     ui_opa(s_device, z);
     ui_style_num(s_room, LV_STYLE_TRANSLATE_Y, (int32_t)(-24 * z), 0);
     /* Blättern: alte Seite als Bild bei s_slide, die live gezeigte daneben */
-    const int32_t live_x = (int32_t)(s_dir ? s_slide + s_dir * PAGE_PX : s_slide);
+    const int32_t live_x = (int32_t)(s_dir && s_snap ? s_slide + s_dir * PAGE_PX : s_slide);
     ui_style_num(s_room, LV_STYLE_TRANSLATE_X, hk.screen == HK_SCR_ROOM ? live_x : 0, 0);
     if (scr_settings_obj()) ui_style_num(scr_settings_obj(), LV_STYLE_TRANSLATE_X, set ? live_x : 0, 0);
     const bool snap = s_snap && s_sl != SL_IDLE && s_dir;
+
     ui_vis(s_snap_img, !snap);
     if (snap) {
         lv_obj_set_x(s_snap_img, (int32_t)s_slide);

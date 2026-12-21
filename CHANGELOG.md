@@ -26,3 +26,4 @@ All notable changes to HomeKnob are listed here. The format follows
   background only changes colour once the selection rests.
 - Room name lower and further from the edge; in the device view the battery icon sits inside the ring.
 - The page dots stay correct with more than eight rooms.
+- Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
