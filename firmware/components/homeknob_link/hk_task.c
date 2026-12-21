@@ -57,6 +57,8 @@ static char s_host[64];
 static int s_port;
 static char s_found[48]; /* per mDNS gefunden (nur im Task, gespiegelt in s_status) */
 static int s_found_port;
+static char s_avoid[48]; /* fremder Server, der koppeln wollte: bei der Suche übergehen */
+static int s_avoid_port;
 
 /* nur im Task */
 static hk_model_t *s_model;
@@ -114,6 +116,8 @@ static void publish(bool model, bool layout)
     st->write = s_link.write && s_cfg.allow_write;
     copy(st->name, sizeof st->name, s_link.name);
     copy(st->code, sizeof st->code, s_link.code);
+    if (s_link.foreign) st->foreign = true;
+    if (s_link.state == HK_LINK_READY || !s_link.key[0]) st->foreign = false;
     if (model) {
         memcpy(s_pub, s_model, sizeof *s_pub);
         st->model_seq++;
@@ -210,6 +214,7 @@ static void *task(void *arg)
 
         if (forget) {
             s_link.key[0] = 0;
+            s_avoid[0] = 0; /* jetzt darf jeder Server koppeln */
             if (s_cfg.save_key) s_cfg.save_key("", "");
         }
         if (retry && (s_link.state == HK_LINK_REJECTED || s_link.state == HK_LINK_VERSION)) {
@@ -230,7 +235,9 @@ static void *task(void *arg)
                 s_status.seq++;
                 pthread_mutex_unlock(&s_lock);
                 hk_mdns_result_t r;
-                bool ok = hk_mdns_find(&r, SEARCH_MS);
+                /* den Server des Schlüssels bevorzugen; einen fremden, der koppeln wollte, übergehen */
+                bool ok = hk_mdns_find(&r, SEARCH_MS, s_link.key[0] ? s_link.server : NULL,
+                                       s_avoid[0] ? s_avoid : NULL, s_avoid_port);
                 pthread_mutex_lock(&s_lock);
                 s_status.searching = false;
                 if (ok) {
@@ -309,6 +316,15 @@ static void *task(void *arg)
             if (ev & HK_EV_DROP) break;
         }
         hk_ws_close(&s_ws);
+        if (s_link.foreign && searched) { /* anderer Server im Netz: neu suchen, diesen übergehen */
+            copy(s_avoid, sizeof s_avoid, host);
+            s_avoid_port = port;
+            s_found[0] = 0;
+            pthread_mutex_lock(&s_lock);
+            s_status.found = false;
+            s_status.seq++;
+            pthread_mutex_unlock(&s_lock);
+        }
         hk_link_closed(&s_link);
         publish(false, false);
         if (good) fails = 0;

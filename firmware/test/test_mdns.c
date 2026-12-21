@@ -65,7 +65,8 @@ TEST(test_answer)
     size_t host = name(&p, "box.local");
     p.b[len_at + 1] = (uint8_t)(p.n - len_at - 2);
     /* TXT */
-    ptr(&p, inst), rr_head(&p, 16), u16(&p, 4), u8(&p, 3), u8(&p, 'v'), u8(&p, '='), u8(&p, '1');
+    ptr(&p, inst), rr_head(&p, 16), u16(&p, 4 + 9), u8(&p, 3), u8(&p, 'v'), u8(&p, '='), u8(&p, '1');
+    u8(&p, 8), memcpy(p.b + p.n, "id=srv-a", 8), p.n += 8;
     /* A: box.local → 192.0.2.10 */
     ptr(&p, host), rr_head(&p, 1), u16(&p, 4), u8(&p, 192), u8(&p, 0), u8(&p, 2), u8(&p, 10);
 
@@ -74,6 +75,7 @@ TEST(test_answer)
     CHECK_STR(r.host, "192.0.2.10");
     CHECK_INT(r.port, 8099);
     CHECK_STR(r.name, "homeknob homeknob.0"); /* Namen klein gelesen */
+    CHECK_STR(r.id, "srv-a");
 
     /* kaputt gekürzt: nie lesen über das Ende */
     for (size_t cut = 0; cut < p.n; cut++) {
@@ -106,6 +108,7 @@ TEST(test_fallback_and_foreign)
     CHECK_STR(r.host, "192.0.2.77");
     CHECK_INT(r.port, 18099);
     CHECK_STR(r.name, "hk");
+    CHECK_STR(r.id, ""); /* ohne TXT keine Kennung */
 
     q.b[2] = 0; /* Frage statt Antwort */
     CHECK(!hk_mdns_parse(q.b, q.n, ip, &r));

@@ -160,6 +160,21 @@ bool hk_mdns_parse(const uint8_t *pkt, size_t len, uint32_t src_ip, hk_mdns_resu
     const uint8_t *b = (const uint8_t *)&ip;
     snprintf(out->host, sizeof out->host, "%u.%u.%u.%u", b[0], b[1], b[2], b[3]);
     out->port = port;
+    /* Kennung aus dem TXT-Eintrag der Instanz: Folge von Texten mit Längenbyte, gesucht "id=" */
+    out->id[0] = 0;
+    for (int i = 0; i < n; i++) {
+        if (rr[i].type != T_TXT || strcmp(rr[i].name, inst)) continue;
+        for (size_t at = rr[i].data, end = rr[i].data + rr[i].dlen; at < end;) {
+            size_t sl = pkt[at];
+            if (at + 1 + sl > end) break;
+            if (sl > 3 && !memcmp(pkt + at + 1, "id=", 3)) {
+                size_t il = sl - 3 < sizeof out->id - 1 ? sl - 3 : sizeof out->id - 1;
+                memcpy(out->id, pkt + at + 4, il);
+                out->id[il] = 0;
+            }
+            at += 1 + sl;
+        }
+    }
     /* Anzeigename: erster Teil des Instanznamens */
     const char *dot = strstr(inst, "._homeknob");
     size_t nl = dot ? (size_t)(dot - inst) : strlen(inst);
@@ -178,8 +193,9 @@ static uint32_t ms_now(void)
     return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
 }
 
-bool hk_mdns_find(hk_mdns_result_t *out, uint32_t timeout_ms)
+bool hk_mdns_find(hk_mdns_result_t *out, uint32_t timeout_ms, const char *prefer, const char *avoid_host, int avoid_port)
 {
+    const bool pick = prefer && prefer[0];
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) return false;
     int one = 1;
@@ -205,10 +221,10 @@ bool hk_mdns_find(hk_mdns_result_t *out, uint32_t timeout_ms)
     uint8_t q[64];
     size_t ql = hk_mdns_build_query(q, sizeof q);
     static uint8_t buf[1500];
-    bool found = false;
+    bool found = false, best = false;
     const uint32_t t0 = ms_now();
     uint32_t last_query = t0 - 10000;
-    while (!found) {
+    while (!best) {
         uint32_t now = ms_now();
         if (now - t0 >= timeout_ms) break;
         if (now - last_query >= 1000) { /* Frage jede Sekunde wiederholen (UDP kann verloren gehen) */
@@ -223,7 +239,13 @@ bool hk_mdns_find(hk_mdns_result_t *out, uint32_t timeout_ms)
         struct sockaddr_in from;
         socklen_t fl = sizeof from;
         ssize_t r = recvfrom(fd, buf, sizeof buf, 0, (struct sockaddr *)&from, &fl);
-        if (r > 0) found = hk_mdns_parse(buf, (size_t)r, from.sin_addr.s_addr, out);
+        hk_mdns_result_t got;
+        if (r <= 0 || !hk_mdns_parse(buf, (size_t)r, from.sin_addr.s_addr, &got)) continue;
+        if (avoid_host && !strcmp(got.host, avoid_host) && got.port == avoid_port) continue;
+        /* ohne Wunsch zählt der erste; mit Wunsch genau dieser, sonst bleibt der erste als Ersatz */
+        best = !pick || !strcmp(got.id, prefer);
+        if (!found || best) *out = got;
+        found = true;
     }
     close(fd);
     return found;

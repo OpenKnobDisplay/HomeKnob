@@ -75,6 +75,31 @@ TEST(meldet_sich_mit_schluessel_und_revision)
     CHECK(strstr(last(), "\"rev\":\"b7c2e1\"") != NULL);
 }
 
+TEST(koppelt_nicht_mit_fremdem_server)
+{
+    start("geheim"); /* gekoppelt mit "srv" */
+    int ev = rx("{\"t\":\"welcome\",\"v\":1,\"server\":\"test-1\",\"status\":\"pair\",\"code\":\"111222\"}", 0);
+    CHECK_INT(ev, HK_EV_STATE | HK_EV_DROP);
+    CHECK(L.foreign);
+    CHECK(L.state != HK_LINK_PAIRING);
+    CHECK_STR(L.server, "srv"); /* Schlüssel und Server bleiben */
+    CHECK_STR(L.key, "geheim");
+    /* derselbe Server darf neu koppeln (er kennt den Knob nicht mehr) */
+    start("geheim");
+    CHECK_INT(rx("{\"t\":\"welcome\",\"v\":1,\"server\":\"srv\",\"status\":\"pair\",\"code\":\"333444\"}", 0), HK_EV_STATE);
+    CHECK(L.state == HK_LINK_PAIRING && !L.foreign);
+}
+
+TEST(merkt_neue_kennung_des_servers)
+{
+    saved_server[0] = 0;
+    start("geheim");
+    rx("{\"t\":\"welcome\",\"v\":1,\"server\":\"srv-neu\",\"status\":\"ok\"}", 0);
+    CHECK(L.state == HK_LINK_READY);
+    CHECK_STR(saved_server, "srv-neu");
+    CHECK_STR(saved_key, "geheim");
+}
+
 TEST(meldet_den_raum)
 {
     start("geheim");
@@ -199,6 +224,8 @@ int main(void)
     M = calloc(1, sizeof *M);
     RUN(koppelt_einen_neuen_knob);
     RUN(meldet_sich_mit_schluessel_und_revision);
+    RUN(koppelt_nicht_mit_fremdem_server);
+    RUN(merkt_neue_kennung_des_servers);
     RUN(meldet_den_raum);
     RUN(sendet_befehle_gebremst_und_zeigt_sie_sofort);
     RUN(nimmt_abgelehnte_befehle_zurueck);

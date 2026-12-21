@@ -226,9 +226,18 @@ static int on_welcome(hk_link_t *l, const hk_jval_t *msg)
         return HK_EV_STATE | HK_EV_DROP;
     }
     const char *server = hk_jget_str(msg, "server", "");
+    l->foreign = false;
     if (strcmp(status, "ok") == 0) {
-        copy(l->server, sizeof l->server, server);
+        if (strcmp(l->server, server)) { /* Server hat eine neue Kennung: für die Suche merken */
+            copy(l->server, sizeof l->server, server);
+            if (l->io.save_key && l->key[0]) l->io.save_key(l->io.ctx, l->server, l->key);
+        }
         ready(l, msg);
+    } else if (strcmp(status, "pair") == 0 && l->key[0] && l->server[0] && strcmp(l->server, server)) {
+        /* gekoppelt mit einem anderen Server (z. B. Testsystem im selben Netz): nicht von selbst neu koppeln.
+         * Wer wirklich wechseln will, vergisst den Schlüssel in den Einstellungen („Neu koppeln“). */
+        l->foreign = true;
+        return HK_EV_STATE | HK_EV_DROP;
     } else if (strcmp(status, "pair") == 0) {
         l->state = HK_LINK_PAIRING;
         copy(l->code, sizeof l->code, hk_jget_str(msg, "code", ""));

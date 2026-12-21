@@ -43,6 +43,7 @@ typedef struct {
     char host[64];
     int port;
     char error[48];        /* letzter Verbindungsfehler, leer = keiner */
+    bool foreign;          /* nur ein anderer Server gefunden, der neu koppeln will (Knob ist gekoppelt) */
     char name[HK_NAME_LEN]; /* Name des Knobs im Server */
     char code[8];          /* Kopplungscode */
     char show_room[HK_ID_LEN];

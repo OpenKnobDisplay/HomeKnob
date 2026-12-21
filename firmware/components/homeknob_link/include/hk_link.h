@@ -78,6 +78,7 @@ typedef struct {
     char name[HK_NAME_LEN];
     char code[8];
     bool write;
+    bool foreign; /* ein anderer Server wollte koppeln, obwohl ein Schlüssel da ist: weiter suchen */
 
     /* was gezeigt wird (für watch, auch nach neuer Verbindung) */
     char watch_room[HK_ID_LEN];
