@@ -126,8 +126,8 @@ void hk_model_clear(hk_model_t *m);
 /** Nachricht layout übernehmen (auch Teile: part/parts). false = unbrauchbar. Werte gehen verloren. */
 bool hk_model_apply_layout(hk_model_t *m, const hk_jval_t *msg);
 /** Feld vals einer snap- oder upd-Nachricht übernehmen; ack aus der Nachricht. Liefert die Zahl geänderter
- *  angezeigter Werte. */
-int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack, uint32_t now);
+ *  Serverwerte (auch solcher, die gerade ein eigener Wert verdeckt). */
+int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack);
 /** Werte aller Geräte vergessen (z. B. nach einer neuen Verbindung, bevor snap kommt). */
 void hk_model_forget_values(hk_model_t *m);
 

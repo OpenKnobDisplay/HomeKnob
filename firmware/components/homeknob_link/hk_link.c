@@ -285,11 +285,11 @@ int hk_link_receive(hk_link_t *l, const char *text, size_t len, uint32_t now)
     } else if (strcmp(t, "snap") == 0) {
         if (in) {
             hk_model_forget_values(l->model);
-            hk_model_apply_values(l->model, hk_jget(msg, "vals"), true, now);
+            hk_model_apply_values(l->model, hk_jget(msg, "vals"), true);
             ev = HK_EV_VALUES;
         }
     } else if (strcmp(t, "upd") == 0) {
-        if (in && hk_model_apply_values(l->model, hk_jget(msg, "vals"), hk_jget_bool(msg, "ack", true), now))
+        if (in && hk_model_apply_values(l->model, hk_jget(msg, "vals"), hk_jget_bool(msg, "ack", true)))
             ev = HK_EV_VALUES;
     } else if (strcmp(t, "res") == 0) {
         if (in) ev = on_res(l, msg);

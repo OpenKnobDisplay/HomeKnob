@@ -15,7 +15,8 @@ static void apply(const char *text, bool layout, bool ack, uint32_t now)
     hk_json_t *d = hk_json_parse(text, strlen(text));
     const hk_jval_t *r = hk_json_root(d);
     if (layout) CHECK(hk_model_apply_layout(M, r));
-    else hk_model_apply_values(M, hk_jget(r, "vals"), ack, now);
+    else hk_model_apply_values(M, hk_jget(r, "vals"), ack);
+    (void)now;
     hk_json_free(d);
 }
 

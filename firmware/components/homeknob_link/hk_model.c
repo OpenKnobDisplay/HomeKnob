@@ -179,7 +179,7 @@ static bool same_value(const hk_value_t *a, const hk_value_t *b)
 
 static bool held(const hk_prop_t *p, uint32_t now) { return p->hold_until && (int32_t)(p->hold_until - now) > 0; }
 
-int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack, uint32_t now)
+int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack)
 {
     if (!vals || vals->type != HK_JOBJ) return 0;
     int changed = 0;
@@ -194,7 +194,7 @@ int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack, uint32
             nv.ack = ack;
             if (same_value(&p->srv, &nv)) continue;
             p->srv = nv;
-            if (!held(p, now)) changed++; /* während der Haltezeit sieht man den eigenen Wert */
+            changed++; /* auch während der Haltezeit: das veröffentlichte Modell braucht den Serverwert */
         }
     }
     return changed;
