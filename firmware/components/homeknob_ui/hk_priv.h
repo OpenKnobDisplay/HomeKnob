@@ -65,6 +65,10 @@ void hk_glass_init(void);
 void hk_glass_use(bool on);      /* App vorn: eigene Quelle setzen, sonst lösen */
 void hk_glass_tint(hk_type_t t); /* Farbe der Glasflächen und des Hintergrunds (HK_T_UNKNOWN = neutral) */
 hk_type_t hk_glass_tint_type(void);
+/** Frost einer Farbe (für fertige Glasflächen je Typ), NULL = kein Speicher */
+const uint8_t *hk_glass_frost(hk_type_t t);
+/** Im Leerlauf aufrufen: rechnet die nächste noch fehlende Farbe vorab; true = alle fertig */
+bool hk_glass_warm(void);
 /** Fertiger Menühintergrund eines Typs (RGB565, Vollbild), NULL = kein Speicher */
 const lv_image_dsc_t *hk_glass_backdrop(hk_type_t t);
 
@@ -108,6 +112,8 @@ void scr_room_turn(int n);
 void scr_room_tap(int x, int y);
 void scr_room_long_press(int x, int y);
 int scr_room_selected(void); /* Gerät unter der Auswahl, -1 = keins */
+/** Im Leerlauf: nächste Glaskarte vorab rechnen; true = alle fertig */
+bool scr_room_warm(void);
 
 /* scr_device.c */
 void scr_device_create(lv_obj_t *parent);

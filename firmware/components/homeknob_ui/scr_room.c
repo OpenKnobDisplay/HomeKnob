@@ -7,7 +7,11 @@
  * Die Karte steht still, die Zeilen gleiten durch sie hindurch (Feder aus ui_list). Damit wird die Glaskarte
  * nur einmal je Tönung gerechnet und nicht bei jedem Bild. Drehen wählt, Tippen auf die Karte öffnet das
  * Gerät (Szene: auslösen), Tippen auf eine Nachbarzeile wählt sie, langes Drücken schaltet direkt.
- * Wischen links/rechts wechselt den Raum.
+ * Wischen links/rechts wechselt den Raum (kleine Pfeile am Rand zeigen, wohin es geht).
+ *
+ * Farbwechsel: Je Gerätetyp gibt es eine eigene, einmal gerechnete Glaskarte (im Leerlauf vorab), es wird nur
+ * umgeschaltet. Der Hintergrund folgt dem gewählten Typ erst, wenn die Auswahl kurz ruht: Beim Durchdrehen
+ * blendet sonst bei jedem Schritt der ganze Bildschirm über.
  */
 #include "hk_priv.h"
 #include "ui_glassproc.h"
@@ -26,13 +30,22 @@
 #define STATE_W 120 /* höchstens; sonst so breit wie der Text */
 #define HIT_CARD 1
 #define HIT_ROW 10   /* + Abstand zur Mitte + 3 */
+#define HEAD_DY 22   /* Kopfzeile tiefer als im Kern: oben ist der Kreis zu eng */
+#define TINT_REST_MS 260 /* so lange muss die Auswahl ruhen, bis der Hintergrund die Farbe wechselt */
+#define NTYPES (HK_T_UNKNOWN + 1)
+#define CHEV_X 24    /* Pfeile: Abstand vom Rand */
 
 typedef struct {
     lv_obj_t *box, *icon, *name, *state;
 } row_t;
 
-static lv_obj_t *s_card_classic, *s_empty;
-static ui_glass_t s_card;
+static lv_obj_t *s_card_classic, *s_empty, *s_chev[2];
+static ui_glass_t s_cards[NTYPES]; /* eine fertige Glaskarte je Gerätetyp */
+static int s_card_shown = -1;
+static hk_type_t s_want = HK_T_UNKNOWN; /* Farbe der Auswahl, wird nach TINT_REST_MS zum Hintergrund */
+static uint32_t s_want_t;
+static const lv_point_precise_t CHEV_L[] = {{9, 0}, {0, 9}, {9, 18}};
+static const lv_point_precise_t CHEV_R[] = {{0, 0}, {9, 9}, {0, 18}};
 static ui_header_t s_head;
 static row_t s_rows[ROWS];
 static uint16_t s_devs[HK_MAX_DEVICES];
@@ -63,7 +76,7 @@ void scr_room_create(lv_obj_t *parent)
     lv_obj_set_style_bg_color(s_card_classic, lv_color_make(24, 24, 28), 0);
     lv_obj_set_style_border_width(s_card_classic, 1, 0);
     lv_obj_set_style_border_color(s_card_classic, lv_color_make(52, 52, 58), 0);
-    ui_glass_create(&s_card, parent);
+    for (int t = 0; t < NTYPES; t++) ui_glass_create(&s_cards[t], parent);
     for (int i = 0; i < ROWS; i++) {
         row_t *r = &s_rows[i];
         r->box = ui_plain(parent);
@@ -82,7 +95,17 @@ void scr_room_create(lv_obj_t *parent)
         lv_obj_set_style_text_align(r->state, LV_TEXT_ALIGN_RIGHT, 0);
         lv_obj_align(r->state, LV_ALIGN_RIGHT_MID, -8, 0);
     }
+    s_head.dy = HEAD_DY;
     ui_header_create(&s_head, parent);
+    for (int i = 0; i < 2; i++) { /* Hinweis: hier lässt sich zum Nachbarraum wischen */
+        s_chev[i] = lv_line_create(parent);
+        lv_line_set_points(s_chev[i], i ? CHEV_R : CHEV_L, 3);
+        lv_obj_set_style_line_width(s_chev[i], 3, 0);
+        lv_obj_set_style_line_rounded(s_chev[i], true, 0);
+        lv_obj_set_style_line_color(s_chev[i], UI_COL_WHITE, 0);
+        lv_obj_set_pos(s_chev[i], i ? UI_D - CHEV_X - 9 : CHEV_X, CY - 9);
+        lv_obj_set_hidden(s_chev[i], true);
+    }
     s_empty = ui_label(parent, 22, UI_FONT_REGULAR, UI_COL_GREY);
     ui_label_center(s_empty, CY, 60, false);
 }
@@ -135,11 +158,45 @@ void scr_room_long_press(int x, int y)
     if (dev >= 0 && !quick(dev)) ui_haptic(1);
 }
 
+static void card_style(ui_glass_style_t *st, hk_type_t t)
+{
+    ui_glass_style(st, ui_glass_lv()->sel_dark, t == HK_T_UNKNOWN ? UI_COL_WHITE : hk_type_color(t),
+                   ui_glass_lv()->sel_tint);
+}
+
+static void card_place(hk_type_t t)
+{
+    ui_glass_style_t st;
+    card_style(&st, t);
+    ui_glass_place_frost(&s_cards[t], hk_glass_frost(t), (uint32_t)t + 1, UI_R - CARD_W / 2, CY - CARD_H / 2,
+                         CARD_W, CARD_H, CARD_H / 2, &st, 1);
+}
+
+static void cards_hide(int except)
+{
+    for (int t = 0; t < NTYPES; t++) {
+        if (t != except) ui_glass_hide(&s_cards[t]);
+    }
+}
+
+bool scr_room_warm(void)
+{
+    if (!ui_glass_on()) return true;
+    for (int t = 0; t < NTYPES; t++) {
+        if (s_cards[t].px) continue;
+        card_place((hk_type_t)t); /* einmal rechnen, gleich wieder verbergen */
+        if (t != s_card_shown) ui_glass_hide(&s_cards[t]);
+        return false;
+    }
+    return true;
+}
+
 void scr_room_render(uint32_t now, float dt, bool shown)
 {
-    (void)now, (void)dt;
+    (void)dt;
     if (!shown) {
-        ui_glass_hide(&s_card);
+        cards_hide(-1);
+        s_card_shown = -1;
         return;
     }
     s_n = hk_ui_page_devices(hk.page, s_devs, HK_MAX_DEVICES);
@@ -150,7 +207,12 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     }
     const bool glass = ui_glass_on();
     const int sel_dev = s_n ? s_devs[l->sel] : -1;
-    if (hk.screen == HK_SCR_ROOM) hk_glass_tint(sel_dev >= 0 ? hk.m->devices[sel_dev].type : HK_T_UNKNOWN);
+    const hk_type_t sel_type = sel_dev >= 0 ? hk.m->devices[sel_dev].type : HK_T_UNKNOWN;
+    if (sel_type != s_want) {
+        s_want = sel_type;
+        s_want_t = now;
+    }
+    if (hk.screen == HK_SCR_ROOM && lv_tick_diff(now, s_want_t) >= TINT_REST_MS) hk_glass_tint(s_want);
 
     /* Kopfzeile: Raumname, darunter Anzahl aktiver Geräte */
     int active = 0;
@@ -159,16 +221,20 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     if (active) snprintf(sub, sizeof sub, TR("%d aktiv"), active);
     else snprintf(sub, sizeof sub, "%s", s_n ? TR("Alles aus") : "");
     const int pages = hk_nav_pages();
-    ui_header_set(&s_head, hk_ui_page_title(hk.page), sub, pages > 8 ? 8 : pages, hk.page > 7 ? 7 : hk.page);
+    ui_header_set(&s_head, hk_ui_page_title(hk.page), sub, pages, hk.page);
+    ui_vis(s_chev[0], hk.page <= 0);
+    ui_vis(s_chev[1], hk.page >= pages - 1);
+    ui_opa(s_chev[0], 0.35f);
+    ui_opa(s_chev[1], 0.35f);
 
-    /* Karte in der Mitte */
+    /* Karte in der Mitte: die fertige des Typs zeigen, die anderen verbergen */
     if (s_n && glass) {
-        ui_glass_style_t st;
-        lv_color_t acc = sel_dev >= 0 ? hk_type_color(hk.m->devices[sel_dev].type) : UI_COL_WHITE;
-        ui_glass_style(&st, ui_glass_lv()->sel_dark, acc, ui_glass_lv()->sel_tint);
-        ui_glass_place(&s_card, UI_R - CARD_W / 2, CY - CARD_H / 2, CARD_W, CARD_H, CARD_H / 2, &st, 1);
+        card_place(sel_type);
+        s_card_shown = sel_type;
+        cards_hide(sel_type);
     } else {
-        ui_glass_hide(&s_card);
+        cards_hide(-1);
+        s_card_shown = -1;
     }
     ui_vis(s_card_classic, !s_n || glass);
     if (s_n) ui_hit_add(HIT_CARD, UI_R, CY, CARD_H / 2 + 20);
@@ -193,6 +259,11 @@ void scr_room_render(uint32_t now, float dt, bool shown)
         float y = CY + sinf(off * 0.52f) / 0.52f * PITCH + dy;
         float scale = 1.0f - 0.14f * fminf(dist, 2.0f);
         float opa = (dist < 1 ? 1.0f - 0.45f * dist : 0.55f - 0.22f * (dist - 1)) * appear;
+        if (off < -1.3f) opa *= fmaxf(0.0f, (off + 1.9f) / 0.6f); /* oben frei lassen für die Kopfzeile */
+        if (opa < 0.02f) {
+            ui_vis(r->box, true);
+            continue;
+        }
         int dev = s_devs[idx];
         const hk_device_t *d = &hk.m->devices[dev];
         bool on = hk_ui_dev_active(dev);

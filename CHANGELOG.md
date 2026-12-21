@@ -18,3 +18,11 @@ All notable changes to HomeKnob are listed here. The format follows
   firmware.
 - With several adapters in the network the knob prefers the one it is paired with and does not start pairing
   with another one on its own.
+- Changing rooms: the page follows the finger, slides out and the next room slides in; small arrows at the
+  edge show where you can swipe.
+
+### Changed
+- Smoother colour changes in a room: one ready glass card per device type (prepared while idle), and the
+  background only changes colour once the selection rests.
+- Room name lower and further from the edge; in the device view the battery icon sits inside the ring.
+- The page dots stay correct with more than eight rooms.

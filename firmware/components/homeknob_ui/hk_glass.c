@@ -97,6 +97,24 @@ void hk_glass_tint(hk_type_t t)
 
 hk_type_t hk_glass_tint_type(void) { return s_cur; }
 
+const uint8_t *hk_glass_frost(hk_type_t t)
+{
+    if (t > HK_T_UNKNOWN) t = HK_T_UNKNOWN;
+    tint_t *x = make(t);
+    return x ? x->frost : NULL;
+}
+
+bool hk_glass_warm(void)
+{
+    for (int t = 0; t < NT; t++) {
+        if (!s_t[t].bd) {
+            make((hk_type_t)t); /* eine Farbe je Aufruf: ein kurzer Schritt statt einer langen Pause */
+            return false;
+        }
+    }
+    return true;
+}
+
 const lv_image_dsc_t *hk_glass_backdrop(hk_type_t t)
 {
     if (t > HK_T_UNKNOWN) t = HK_T_UNKNOWN;

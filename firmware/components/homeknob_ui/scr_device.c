@@ -268,6 +268,7 @@ void scr_device_render(uint32_t now, float dt, bool shown)
     const lv_color_t tc = hk_type_color(d->type);
     const bool on = hk_ui_dev_active(dev);
     hk_glass_tint(d->type);
+    ui_battery_place(UI_R - ARC_D / 2 + ARC_W + 11); /* Akkusymbol innerhalb des Rings */
     hk_key_t k = main_key(dev);
 
     /* Mitte: Glasscheibe bzw. dunkle Scheibe */
@@ -317,7 +318,7 @@ void scr_device_render(uint32_t now, float dt, bool shown)
     const char *room = d->room >= 0 ? hk.m->rooms[d->room].name : "";
     ui_text(s_room, room);
     ui_color(s_room, glass ? UI_COL_GLASS_SUB : UI_COL_GREY);
-    ui_label_center(s_room, 46, 16, false);
+    ui_label_center(s_room, 68, 16, false); /* unter dem Akkusymbol */
 
     hk_icon_set(s_icon, d->type, on ? tc : (glass ? UI_COL_LIGHT : UI_COL_GREY), on);
     lv_obj_set_pos(s_icon, UI_R - 22, UI_R - 112);
