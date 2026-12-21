@@ -1,0 +1,12 @@
+# homeknob_link – Protokoll zum Server (JSON, Modell, Ablauf, WebSocket, Netz-Task).
+# Gerät: ESP-IDF-Komponente. PC (Simulator, Host-Tests): gewöhnliche Bibliothek.
+set(HK_LINK_SRCS hk_json.c hk_model.c hk_link.c)
+
+if(ESP_PLATFORM)
+  idf_component_register(SRCS ${HK_LINK_SRCS} INCLUDE_DIRS include)
+  return()
+endif()
+
+add_library(homeknob_link STATIC ${HK_LINK_SRCS})
+target_include_directories(homeknob_link PUBLIC include)
+target_link_libraries(homeknob_link PUBLIC m)
