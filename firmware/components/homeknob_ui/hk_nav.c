@@ -48,15 +48,36 @@ void hk_nav_open_device(int dev)
 void hk_nav_back(void)
 {
     if (hk.screen == HK_SCR_ROOM) return;
+    if (hk.screen == HK_SCR_SETTINGS) hk.page = hk.npages - 1; /* zurück zum letzten Raum */
     hk.screen = HK_SCR_ROOM;
     s_zoom_to = 0;
     hk.dirty = true;
 }
 
+int hk_nav_pages(void) { return hk.npages + (scr_settings_available() ? 1 : 0); }
+
+void hk_nav_open_settings(void)
+{
+    if (!scr_settings_available() || hk.screen == HK_SCR_SETTINGS) return;
+    hk.screen = HK_SCR_SETTINGS;
+    s_zoom = s_zoom_to = 0;
+    ui_haptic(0);
+    hk.dirty = true;
+}
+
 void hk_nav_page(int delta)
 {
-    if (hk.npages < 2) return;
+    if (hk.screen == HK_SCR_SETTINGS) { /* Einstellungen: nur zurück nach rechts */
+        if (delta < 0 && hk.npages) hk_nav_back();
+        else ui_haptic(1);
+        return;
+    }
     int p = hk.page + delta;
+    if (p == hk.npages && scr_settings_available()) { /* hinter dem letzten Raum: Einstellungen */
+        hk_nav_open_settings();
+        return;
+    }
+    if (hk.npages < 2) return;
     if (p < 0 || p >= hk.npages) {
         ui_haptic(1); /* Ende: kurzer Stoß statt Umbruch */
         return;
@@ -87,6 +108,11 @@ static void on_release(void)
         return;
     }
     if (!ui_wake()) return;
+    if (hk.screen == HK_SCR_SETTINGS) {
+        if (abs(dx) > abs(dy) && abs(dx) >= SWIPE_MIN) hk_nav_page(dx < 0 ? 1 : -1);
+        else if (abs(dy) >= SWIPE_MIN) scr_settings_turn(dy < 0 ? 3 : -3);
+        return;
+    }
     if (abs(dx) > abs(dy) && abs(dx) >= SWIPE_MIN) {
         if (hk.screen == HK_SCR_DEVICE) {
             if (dx > 0) hk_nav_back();
@@ -129,6 +155,10 @@ static void check_long(uint32_t now)
 void hk_nav_tap(int x, int y)
 {
     if (!ui_wake()) return; /* erste Berührung weckt nur */
+    if (hk.screen == HK_SCR_SETTINGS) {
+        scr_settings_tap(y);
+        return;
+    }
     if (scr_link_render(lv_tick_get())) {
         scr_link_tap(x, y);
         return;
@@ -146,6 +176,7 @@ void hk_nav_long_press(int x, int y)
 void hk_nav_detent(int n, uint32_t dt_ms)
 {
     if (hk.screen == HK_SCR_DEVICE) scr_device_turn(n, dt_ms);
+    else if (hk.screen == HK_SCR_SETTINGS) scr_settings_turn(n);
     else scr_room_turn(n);
 }
 
@@ -153,7 +184,7 @@ void hk_nav_key(int key)
 {
     switch (key) {
     case UI_KEY_LEFT: hk.screen == HK_SCR_DEVICE ? (void)0 : hk_nav_page(1); break;
-    case UI_KEY_RIGHT: hk.screen == HK_SCR_DEVICE ? hk_nav_back() : hk_nav_page(-1); break;
+    case UI_KEY_RIGHT: hk.screen == HK_SCR_ROOM ? hk_nav_page(-1) : hk_nav_back(); break;
     case UI_KEY_UP: hk_nav_detent(-1, 200); break;
     case UI_KEY_DOWN: hk_nav_detent(1, 200); break;
     case UI_KEY_ENTER: hk_nav_tap(UI_R, UI_R); break;
@@ -197,6 +228,7 @@ void hk_nav_create(lv_obj_t *parent)
     lv_obj_set_hidden(s_device, true);
     scr_room_create(s_room);
     scr_device_create(s_device);
+    scr_settings_create(s_root);
     scr_link_create(s_root);
     /* unsichtbare Fläche für Gesten über allem (wie in SoKnob) */
     s_input = ui_plain(lv_layer_top());
@@ -244,16 +276,20 @@ void hk_nav_tick(uint32_t now, float dt)
     ui_hits_clear();
     const float z = ui_ease_in_out(s_zoom);
     /* Raum tritt zurück (leicht nach oben, blasser), Gerät kommt nach vorn */
-    ui_vis(s_room, z >= 1);
-    ui_vis(s_device, z <= 0);
+    const bool set = hk.screen == HK_SCR_SETTINGS;
+    ui_vis(s_room, z >= 1 || set);
+    ui_vis(s_device, z <= 0 || set);
     ui_opa(s_room, 1 - z);
     ui_opa(s_device, z);
     ui_style_num(s_room, LV_STYLE_TRANSLATE_Y, (int32_t)(-24 * z), 0);
     ui_style_num(s_device, LV_STYLE_TRANSLATE_Y, (int32_t)(30 * (1 - z)), 0);
-    bool link = scr_link_render(now);
+    if (set) hk_glass_tint(HK_T_UNKNOWN);
+    bool link = !set && scr_link_render(now);
+    if (set) scr_link_render_off();
     backdrop(now);
-    scr_room_render(now, dt, !link && z < 1);
-    scr_device_render(now, dt, !link && z > 0);
+    scr_room_render(now, dt, !link && !set && z < 1);
+    scr_device_render(now, dt, !link && !set && z > 0);
+    scr_settings_render(now, dt, set);
     ui_vis_commit();
     hk.dirty = false;
 }

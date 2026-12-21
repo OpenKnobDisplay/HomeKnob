@@ -158,8 +158,8 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     char sub[48];
     if (active) snprintf(sub, sizeof sub, TR("%d aktiv"), active);
     else snprintf(sub, sizeof sub, "%s", s_n ? TR("Alles aus") : "");
-    ui_header_set(&s_head, hk_ui_page_title(hk.page), sub, hk.npages > 8 ? 8 : hk.npages,
-                  hk.page > 7 ? 7 : hk.page);
+    const int pages = hk_nav_pages();
+    ui_header_set(&s_head, hk_ui_page_title(hk.page), sub, pages > 8 ? 8 : pages, hk.page > 7 ? 7 : hk.page);
 
     /* Karte in der Mitte */
     if (s_n && glass) {

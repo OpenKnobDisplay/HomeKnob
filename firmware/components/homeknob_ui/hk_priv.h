@@ -13,7 +13,7 @@
 #include "hk_task.h"
 #include "ui_core.h"
 
-typedef enum { HK_SCR_ROOM, HK_SCR_DEVICE } hk_screen_t;
+typedef enum { HK_SCR_ROOM, HK_SCR_DEVICE, HK_SCR_SETTINGS } hk_screen_t;
 
 #define HK_PAGE_FAV (-1) /* Seite „Favoriten“ statt eines Raums */
 #define HK_MAX_PAGES (HK_MAX_ROOMS + 1)
@@ -53,6 +53,8 @@ bool hk_ui_dev_active(int dev);
 void hk_ui_dev_state(int dev, char *buf, int cap);
 /** Gezeigten Raum merken (Einstellung) und dem Server melden */
 void hk_ui_remember_page(void);
+/** Einträge der App für die Einstellungen (Server, Neu koppeln) */
+const ui_opt_t *hk_app_opts(int *n);
 /** Farbe eines Gerätetyps */
 lv_color_t hk_type_color(hk_type_t t);
 /** Zahl mit Dezimalkomma */
@@ -84,6 +86,20 @@ void hk_nav_layout_changed(void);
 void hk_nav_open_device(int dev);
 void hk_nav_back(void);
 void hk_nav_page(int delta);
+/** Seiten für die Punkte der Kopfzeile: Räume (und Favoriten), dazu die Einstellungen (eigenständig) */
+int hk_nav_pages(void);
+void hk_nav_open_settings(void);
+
+/* scr_settings.c (nur eigenständig, nicht in KnobOS) */
+void scr_settings_create(lv_obj_t *parent);
+bool scr_settings_available(void);
+void scr_settings_render(uint32_t now, float dt, bool on);
+void scr_settings_tap(int y);
+void scr_settings_turn(int step);
+
+/* scr_link.c */
+void scr_link_wake(void);       /* nach dem Aufwecken: Verbinden braucht kurz, noch keinen Hinweis zeigen */
+void scr_link_render_off(void); /* Einstellungen offen: Ansicht und Hinweis ausblenden */
 
 /* scr_room.c */
 void scr_room_create(lv_obj_t *parent);

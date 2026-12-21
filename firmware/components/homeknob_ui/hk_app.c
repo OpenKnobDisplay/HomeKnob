@@ -356,6 +356,7 @@ static void mod_sleep(void)
 
 static void mod_wake(void)
 {
+    scr_link_wake();
     if (!hk.demo) hk_task_set_active(true);
 }
 
@@ -390,16 +391,34 @@ static void mod_icon(lv_obj_t *parent, int32_t size)
     lv_obj_center(ic);
 }
 
-/* Einstellungen der App (Seite in „Einstellungen“) */
+/* Einstellungen der App (eigene Seite bzw. in der App „Einstellungen“ von KnobOS) */
+static const char *server_text(int v)
+{
+    (void)v;
+    if (hk.demo || hk.st.state == HK_LINK_READY) return TR("Verbunden");
+    if (hk.st.state == HK_LINK_PAIRING) return TR("Koppeln");
+    if (hk.st.searching || (!s_cfg.server[0] && !hk.st.found)) return TR("Sucht");
+    return TR("Getrennt");
+}
+
+/* Zeile darunter: wo der Server ist */
 static const char *server_hint(void)
 {
     static char t[96];
-    const char *state = hk.st.state == HK_LINK_READY ? TR("verbunden") : TR("getrennt");
-    if (s_cfg.server[0]) snprintf(t, sizeof t, "%s · %s", s_cfg.server, state);
-    else if (hk.st.found) snprintf(t, sizeof t, TR("Gefunden: %s · %s"), hk.st.host, state);
-    else snprintf(t, sizeof t, "%s", TR("Sucht selbst im Netz"));
+    if (hk.st.host[0]) snprintf(t, sizeof t, "%s:%d", hk.st.host, hk.st.port);
+    else if (s_cfg.server[0]) snprintf(t, sizeof t, "%s", s_cfg.server);
+    else snprintf(t, sizeof t, "%s", TR("sucht selbst im Netz"));
     return t;
 }
+
+/* Name dieses Knobs im Adapter */
+static const char *knob_text(int v)
+{
+    (void)v;
+    return hk.st.name[0] ? hk.st.name : "–";
+}
+
+static const char *pair_hint(void) { return TR("Tippen: mit einem Adapter neu koppeln"); }
 
 static void forget_key(void)
 {
@@ -410,15 +429,18 @@ static void forget_key(void)
 }
 
 static const ui_opt_t OPTS[] = {
-    {.id = 400, .label = N_("Server"), .kind = OPT_INFO, .hint = server_hint},
-    {.id = 401, .label = N_("Neu koppeln"), .kind = OPT_ACTION, .tap = forget_key},
+    {.id = 400, .label = N_("Adapter"), .kind = OPT_INFO, .hint = server_hint, .text = server_text},
+    {.id = 401, .label = N_("Neu koppeln"), .kind = OPT_ACTION, .tap = forget_key, .text = knob_text,
+     .hint = pair_hint},
 };
 
-static const ui_opt_t *mod_settings(int *n)
+const ui_opt_t *hk_app_opts(int *n)
 {
     *n = (int)(sizeof OPTS / sizeof OPTS[0]);
     return OPTS;
 }
+
+static const ui_opt_t *mod_settings(int *n) { return hk_app_opts(n); }
 
 static const ui_module_t MODULE = {
     .name = "HomeKnob",

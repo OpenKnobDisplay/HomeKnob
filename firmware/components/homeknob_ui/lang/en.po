@@ -15,6 +15,10 @@ msgstr "%d on"
 msgid "Abgelehnt"
 msgstr "Rejected"
 
+#: components/homeknob_ui/hk_app.c
+msgid "Adapter"
+msgstr "Adapter"
+
 #: components/homeknob_ui/scr_room.c
 msgid "Alles aus"
 msgstr "All off"
@@ -36,8 +40,8 @@ msgid "Bitte aktualisieren"
 msgstr "Please update"
 
 #: components/homeknob_ui/scr_link.c
-msgid "Code im Adapter bestätigen"
-msgstr "Confirm the code in the adapter"
+msgid "Der Adapter antwortet nicht. Läuft ioBroker mit der Instanz homeknob?"
+msgstr "The adapter does not answer. Is ioBroker running with the instance homeknob?"
 
 #: components/homeknob_ui/scr_link.c
 msgid "Der Adapter im selben Netz meldet sich von selbst."
@@ -46,6 +50,14 @@ msgstr "The adapter on the same network announces itself."
 #: components/homeknob_ui/scr_link.c
 msgid "Der Server hat diesen Knob gesperrt."
 msgstr "The server has blocked this knob."
+
+#: components/homeknob_ui/scr_link.c
+msgid "Diesen Code im Adapter eingeben (Reiter Test)"
+msgstr "Enter this code in the adapter (tab Test)"
+
+#: components/homeknob_ui/scr_link.c
+msgid "Eigener Adapter fehlt"
+msgstr "Own adapter missing"
 
 #: components/homeknob_ui/hk_app.c
 msgid "Favoriten"
@@ -63,31 +75,31 @@ msgstr "Opening"
 msgid "Fährt zu"
 msgstr "Closing"
 
-#: components/homeknob_ui/hk_app.c
-msgid "Gefunden: %s · %s"
-msgstr "Found: %s · %s"
+#: components/homeknob_ui/scr_link.c
+msgid "Gefunden wurde nur ein anderer Adapter. Zum Wechseln: Einstellungen → Neu koppeln."
+msgstr "Only another adapter was found. To switch: Settings → Pair again."
 
 #: components/homeknob_ui/hk_app.c
 msgid "Geschlossen"
 msgstr "Closed"
 
-#: components/homeknob_ui/hk_app.c
-msgid "getrennt"
-msgstr "disconnected"
-
-#: components/homeknob_ui/scr_link.c
-msgid "Getrennt – verbinde …"
-msgstr "Disconnected – connecting …"
-
 #: components/homeknob_ui/scr_device.c
 msgid "Ist %s °C"
 msgstr "Now %s °C"
+
+#: components/homeknob_ui/scr_link.c
+msgid "Kein Adapter im Netz. Läuft ioBroker mit der Instanz homeknob?"
+msgstr "No adapter in the network. Is ioBroker running with the instance homeknob?"
 
 #: components/homeknob_ui/scr_room.c
 msgid "Keine Geräte in diesem Raum"
 msgstr "No devices in this room"
 
 #: components/homeknob_ui/scr_link.c
+msgid "Keine Verbindung"
+msgstr "No connection"
+
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_link.c
 msgid "Koppeln"
 msgstr "Pairing"
 
@@ -107,10 +119,6 @@ msgstr "Pair again"
 msgid "Neu koppeln …"
 msgstr "Pairing again …"
 
-#: components/homeknob_ui/scr_link.c
-msgid "Nichts gefunden. Läuft der Adapter im selben Netz? Sonst die Adresse in den Einstellungen eintragen."
-msgstr "Nothing found. Is the adapter on the same network? Otherwise enter its address in the settings."
-
 #: components/homeknob_ui/scr_room.c
 msgid "Noch keine Geräte"
 msgstr "No devices yet"
@@ -127,10 +135,6 @@ msgstr "Open"
 msgid "Ruhig"
 msgstr "Still"
 
-#: components/homeknob_ui/hk_app.c
-msgid "Server"
-msgstr "Server"
-
 #: components/homeknob_ui/scr_link.c
 msgid "Server und Knob sprechen verschiedene Protokolle."
 msgstr "Server and knob speak different protocol versions."
@@ -140,12 +144,20 @@ msgid "Suche Adapter …"
 msgstr "Looking for adapter …"
 
 #: components/homeknob_ui/hk_app.c
-msgid "Sucht selbst im Netz"
-msgstr "Searches the network"
+msgid "Sucht"
+msgstr "Searching"
+
+#: components/homeknob_ui/hk_app.c
+msgid "sucht selbst im Netz"
+msgstr "searches the network on its own"
 
 #: components/homeknob_ui/hk_app.c
 msgid "Szene"
 msgstr "Scene"
+
+#: components/homeknob_ui/hk_app.c
+msgid "Tippen: mit einem Adapter neu koppeln"
+msgstr "Tap: pair with an adapter again"
 
 #: components/homeknob_ui/scr_link.c
 msgid "Verbinde …"
@@ -155,13 +167,33 @@ msgstr "Connecting …"
 msgid "Verbrauch"
 msgstr "Load"
 
-#: components/homeknob_ui/hk_app.c
-msgid "verbunden"
-msgstr "connected"
-
 #: components/homeknob_ui/scr_device.c
 msgid "Zu"
 msgstr "Closed"
+
+#~ msgid "Gefunden: %s · %s"
+#~ msgstr "Found: %s · %s"
+
+#~ msgid "getrennt"
+#~ msgstr "disconnected"
+
+#~ msgid "Server"
+#~ msgstr "Server"
+
+#~ msgid "Sucht selbst im Netz"
+#~ msgstr "Searches the network"
+
+#~ msgid "verbunden"
+#~ msgstr "connected"
+
+#~ msgid "Code im Adapter bestätigen"
+#~ msgstr "Confirm the code in the adapter"
+
+#~ msgid "Getrennt – verbinde …"
+#~ msgstr "Disconnected – connecting …"
+
+#~ msgid "Nichts gefunden. Läuft der Adapter im selben Netz? Sonst die Adresse in den Einstellungen eintragen."
+#~ msgstr "Nothing found. Is the adapter on the same network? Otherwise enter its address in the settings."
 
 #~ msgid "Adresse des Servers in den Einstellungen eintragen."
 #~ msgstr "Enter the server address in the settings."

@@ -15,6 +15,10 @@ msgstr ""
 msgid "Abgelehnt"
 msgstr ""
 
+#: components/homeknob_ui/hk_app.c
+msgid "Adapter"
+msgstr ""
+
 #: components/homeknob_ui/scr_room.c
 msgid "Alles aus"
 msgstr ""
@@ -36,7 +40,7 @@ msgid "Bitte aktualisieren"
 msgstr ""
 
 #: components/homeknob_ui/scr_link.c
-msgid "Code im Adapter bestätigen"
+msgid "Der Adapter antwortet nicht. Läuft ioBroker mit der Instanz homeknob?"
 msgstr ""
 
 #: components/homeknob_ui/scr_link.c
@@ -45,6 +49,14 @@ msgstr ""
 
 #: components/homeknob_ui/scr_link.c
 msgid "Der Server hat diesen Knob gesperrt."
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Diesen Code im Adapter eingeben (Reiter Test)"
+msgstr ""
+
+#: components/homeknob_ui/scr_link.c
+msgid "Eigener Adapter fehlt"
 msgstr ""
 
 #: components/homeknob_ui/hk_app.c
@@ -63,24 +75,20 @@ msgstr ""
 msgid "Fährt zu"
 msgstr ""
 
-#: components/homeknob_ui/hk_app.c
-msgid "Gefunden: %s · %s"
+#: components/homeknob_ui/scr_link.c
+msgid "Gefunden wurde nur ein anderer Adapter. Zum Wechseln: Einstellungen → Neu koppeln."
 msgstr ""
 
 #: components/homeknob_ui/hk_app.c
 msgid "Geschlossen"
 msgstr ""
 
-#: components/homeknob_ui/hk_app.c
-msgid "getrennt"
+#: components/homeknob_ui/scr_device.c
+msgid "Ist %s °C"
 msgstr ""
 
 #: components/homeknob_ui/scr_link.c
-msgid "Getrennt – verbinde …"
-msgstr ""
-
-#: components/homeknob_ui/scr_device.c
-msgid "Ist %s °C"
+msgid "Kein Adapter im Netz. Läuft ioBroker mit der Instanz homeknob?"
 msgstr ""
 
 #: components/homeknob_ui/scr_room.c
@@ -88,6 +96,10 @@ msgid "Keine Geräte in diesem Raum"
 msgstr ""
 
 #: components/homeknob_ui/scr_link.c
+msgid "Keine Verbindung"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_link.c
 msgid "Koppeln"
 msgstr ""
 
@@ -107,10 +119,6 @@ msgstr ""
 msgid "Neu koppeln …"
 msgstr ""
 
-#: components/homeknob_ui/scr_link.c
-msgid "Nichts gefunden. Läuft der Adapter im selben Netz? Sonst die Adresse in den Einstellungen eintragen."
-msgstr ""
-
 #: components/homeknob_ui/scr_room.c
 msgid "Noch keine Geräte"
 msgstr ""
@@ -127,10 +135,6 @@ msgstr ""
 msgid "Ruhig"
 msgstr ""
 
-#: components/homeknob_ui/hk_app.c
-msgid "Server"
-msgstr ""
-
 #: components/homeknob_ui/scr_link.c
 msgid "Server und Knob sprechen verschiedene Protokolle."
 msgstr ""
@@ -140,11 +144,19 @@ msgid "Suche Adapter …"
 msgstr ""
 
 #: components/homeknob_ui/hk_app.c
-msgid "Sucht selbst im Netz"
+msgid "Sucht"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "sucht selbst im Netz"
 msgstr ""
 
 #: components/homeknob_ui/hk_app.c
 msgid "Szene"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Tippen: mit einem Adapter neu koppeln"
 msgstr ""
 
 #: components/homeknob_ui/scr_link.c
@@ -153,10 +165,6 @@ msgstr ""
 
 #: components/homeknob_ui/scr_device.c
 msgid "Verbrauch"
-msgstr ""
-
-#: components/homeknob_ui/hk_app.c
-msgid "verbunden"
 msgstr ""
 
 #: components/homeknob_ui/scr_device.c
