@@ -14,17 +14,12 @@
 #include <stdio.h>
 #include <string.h>
 
-#ifdef ESP_PLATFORM
-#include "lwip/inet.h"
-#include "lwip/sockets.h"
-#else
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
-#endif
 
 #define T_A 1
 #define T_PTR 12
@@ -178,14 +173,9 @@ bool hk_mdns_parse(const uint8_t *pkt, size_t len, uint32_t src_ip, hk_mdns_resu
 
 static uint32_t ms_now(void)
 {
-#ifdef ESP_PLATFORM
-    extern int64_t esp_timer_get_time(void);
-    return (uint32_t)(esp_timer_get_time() / 1000);
-#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
-#endif
 }
 
 bool hk_mdns_find(hk_mdns_result_t *out, uint32_t timeout_ms)

@@ -1,0 +1,13 @@
+# Abhängigkeiten aus der ESP-Komponenten-Registry und von GitHub. idf.py lädt sie nach managed_components/
+# und hält die genauen Stände in dependencies.lock fest. Neuen Stand holen: idf.py update-dependencies.
+dependencies:
+  idf: ">=6.1"
+  # LVGL: derselbe Stand wie im PC-Simulator
+  lvgl/lvgl:
+    version: "9.6.*"
+    public: true
+  # KnobCore: Board (Display, Touch, Drehring, WLAN, Update …) samt Kern (Oberfläche, Einstellungen, Sprachen)
+  timo-g/waveshare_esp32p4_knob:
+    git: https://github.com/timo-g/KnobCore.git
+    path: boards/waveshare_esp32p4_knob
+    version: main

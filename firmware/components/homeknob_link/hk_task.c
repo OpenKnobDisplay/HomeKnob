@@ -82,9 +82,14 @@ static void cond_wait_ms(uint32_t ms)
     pthread_cond_timedwait(&s_cond, &s_lock, &ts);
 }
 
+/* Text kopieren, zu Langes abschneiden (bewusst; snprintf meldet das auf dem Gerät als Fehler) */
 static void copy(char *dst, size_t cap, const char *src)
 {
-    snprintf(dst, cap, "%s", src ? src : "");
+    if (!cap) return;
+    size_t n = 0;
+    if (src)
+        for (; n + 1 < cap && src[n]; n++) dst[n] = src[n];
+    dst[n] = 0;
 }
 
 static bool push(const cmd_t *c)

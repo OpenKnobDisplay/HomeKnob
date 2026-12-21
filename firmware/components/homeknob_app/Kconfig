@@ -1,0 +1,21 @@
+# Einstellungen der App HomeKnob für `idf.py menuconfig` (Menü „HomeKnob“); gilt auch in KnobOS.
+# Die Werte landen in firmware/sdkconfig. Die ist nicht im Repo (.gitignore).
+
+menu "HomeKnob"
+
+    config HOMEKNOB_WRITE
+        bool "Befehle an den Server senden (Geräte schalten)"
+        default n
+        help
+            Aus: nur lesen – Drehen und Tippen ändern nichts im Smart Home („Nur lesen“).
+            An: das Gerät schaltet Lichter, fährt Rollläden usw. über den Server.
+            Im Repo bewusst aus; zum Steuern lokal einschalten.
+
+    config HOMEKNOB_SERVER
+        string "Server (HOST oder HOST:PORT, leer = im Netz suchen)"
+        default ""
+        help
+            Nur für die Entwicklung: feste Adresse des Servers, falls keine in den Einstellungen steht.
+            Leer: der Knob sucht den Adapter selbst (mDNS, Dienst _homeknob._tcp).
+
+endmenu
