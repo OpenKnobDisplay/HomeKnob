@@ -430,6 +430,10 @@ static bool mod_online(void) { return hk.demo || hk.st.state == HK_LINK_READY; }
 static bool mod_accent_hint(lv_color_t *out)
 {
     hk_type_t t = hk_glass_tint_type();
+    if (t == HK_TINT_SETTINGS) {
+        *out = lv_color_hex(0x9C8CF2); /* Einstellungen: Violett wie ihr Hintergrund */
+        return true;
+    }
     if (t == HK_T_UNKNOWN) return false;
     *out = hk_type_color(t);
     return true;

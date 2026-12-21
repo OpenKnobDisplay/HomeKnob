@@ -91,7 +91,8 @@ static const lv_image_dsc_t *src_backdrop(void)
     return x ? &x->dsc : NULL;
 }
 
-static const ui_glass_source_t SOURCE = {.frost = src_frost, .backdrop = src_backdrop};
+/* stable: jede Tönung hat ihren eigenen, nie veränderten Frost; vorab gerechnete Glasflächen bleiben gültig */
+static const ui_glass_source_t SOURCE = {.frost = src_frost, .backdrop = src_backdrop, .stable = true};
 
 void hk_glass_init(void) {}
 

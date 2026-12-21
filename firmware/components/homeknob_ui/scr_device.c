@@ -395,7 +395,7 @@ void scr_device_render(uint32_t now, float dt, bool shown)
     const char *room = d->room >= 0 ? hk.m->rooms[d->room].name : "";
     ui_text(s_room, room);
     ui_color(s_room, glass ? UI_COL_GLASS_SUB : UI_COL_GREY);
-    ui_label_center(s_room, 50, 16, true);
+    ui_label_center(s_room, 58, 16, true); /* Abstand zum Ring */
 
     hk_icon_set(s_icon, d->type, on ? tc : (glass ? UI_COL_LIGHT : UI_COL_GREY), on);
     lv_obj_set_pos(s_icon, UI_R - 22, UI_R - 116);

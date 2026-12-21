@@ -28,7 +28,9 @@ All notable changes to HomeKnob are listed here. The format follows
 - The thermostat ring shows the room temperature as a small pointer.
 - Blinds and dimmers keep showing the target while they move (travel time from the adapter) and show the
   reported position as a pointer and as "Opening · 27 %"; no more jumping back to intermediate values.
-- Settings page with its own background, prepared while idle so it opens without delay.
+- Settings page with its own background and accent, prepared while idle; its glass card is no longer
+  rendered again on every visit, so it opens without delay.
+- Device view: the room name sits a little further from the ring.
 - The Wi-Fi setup screen opened from the settings can be cancelled again.
 - Battery and Wi-Fi signal are reported to the adapter; Settings → Adapter shows the connected instance.
 - Smoother colour changes in a room: one ready glass card per device type (prepared while idle), and the
