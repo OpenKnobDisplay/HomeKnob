@@ -91,6 +91,11 @@ static void read_prop(hk_prop_t *p, hk_key_t key, const hk_jval_t *spec)
     double step = hk_jget_num(spec, "step", 0);
     p->step = step > 0 ? (float)step : 0;
     copy_utf8(p->unit, sizeof p->unit, hk_jget_str(spec, "unit", ""));
+    /* Laufzeit in Sekunden (optional); ohne Angabe Vorgaben für Rollladen und Dimmer */
+    double travel = hk_jget_num(spec, "travel", -1);
+    if (travel >= 0) p->travel_ms = (uint32_t)(travel * 1000);
+    else if (key == HK_K_POSITION) p->travel_ms = HK_TRAVEL_BLIND_MS;
+    else if (key == HK_K_BRIGHTNESS) p->travel_ms = HK_TRAVEL_DIM_MS;
     const hk_jval_t *vals = hk_jget(spec, "values");
     if (vals && vals->type == HK_JARR) {
         for (const hk_jval_t *c = vals->child; c && p->nvalues < HK_MAX_VALUES; c = c->next) {
@@ -179,6 +184,21 @@ static bool same_value(const hk_value_t *a, const hk_value_t *b)
 
 static bool held(const hk_prop_t *p, uint32_t now) { return p->hold_until && (int32_t)(p->hold_until - now) > 0; }
 
+/* Ab hier gilt ein Ziel als erreicht: eine Schrittweite, mindestens 2 % des Bereichs */
+static float tolerance(const hk_prop_t *p)
+{
+    float range = (p->has_max ? p->max : 100) - (p->has_min ? p->min : 0);
+    float t = range * 0.02f;
+    return p->step > t ? p->step : t;
+}
+
+/* Neuer Serverwert einer Eigenschaft mit Laufzeit: angekommen? Dann gilt wieder der Serverwert */
+static void travel_check(hk_prop_t *p)
+{
+    if (!p->hold_until || !p->travel_ms || p->own.kind != HK_V_NUM || p->srv.kind != HK_V_NUM) return;
+    if (fabsf(p->srv.num - p->own.num) <= tolerance(p)) p->hold_until = 0;
+}
+
 int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack)
 {
     if (!vals || vals->type != HK_JOBJ) return 0;
@@ -195,6 +215,12 @@ int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack)
             if (same_value(&p->srv, &nv)) continue;
             p->srv = nv;
             changed++; /* auch während der Haltezeit: das veröffentlichte Modell braucht den Serverwert */
+            travel_check(p);
+            if (p->key == HK_K_MOVING && nv.kind == HK_V_STR) { /* Rollladen fährt bzw. steht */
+                hk_prop_t *pos = hk_device_prop(dev, HK_K_POSITION);
+                if (pos && strcmp(nv.str, "stop") != 0) pos->moved = true;
+                else if (pos && pos->moved) pos->hold_until = 0, pos->moved = false; /* angehalten: Ist gilt */
+            }
         }
     }
     return changed;
@@ -246,12 +272,22 @@ bool hk_prop_set_own(hk_prop_t *p, const hk_value_t *v, uint32_t now)
         return false;
     }
     p->own = nv;
-    p->hold_until = now + HK_HOLD_MS;
+    p->moved = false;
+    uint32_t hold = HK_HOLD_MS;
+    if (p->travel_ms && nv.kind == HK_V_NUM && p->travel_ms + HK_TRAVEL_RESERVE_MS > hold)
+        hold = p->travel_ms + HK_TRAVEL_RESERVE_MS;
+    p->hold_until = now + hold;
     if (!p->hold_until) p->hold_until = 1; /* 0 heißt „nicht gehalten“ */
     return true;
 }
 
 void hk_prop_drop_own(hk_prop_t *p) { p->hold_until = 0; }
+
+bool hk_prop_travelling(const hk_prop_t *p, uint32_t now)
+{
+    return p->travel_ms && held(p, now) && p->own.kind == HK_V_NUM && p->srv.kind == HK_V_NUM &&
+           fabsf(p->srv.num - p->own.num) > tolerance(p);
+}
 
 hk_value_t hk_val_bool(bool b) { return (hk_value_t){.kind = HK_V_BOOL, .b = b, .ack = true}; }
 hk_value_t hk_val_num(float x) { return (hk_value_t){.kind = HK_V_NUM, .num = x, .ack = true}; }

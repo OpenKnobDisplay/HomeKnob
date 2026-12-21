@@ -94,10 +94,13 @@ TEST(haelt_eigene_werte)
     /* Server meldet währenddessen etwas anderes: angezeigt bleibt der eigene Wert */
     apply("{\"vals\":{\"d17\":{\"brightness\":65}}}", false, true, 1500);
     CHECK(hk_prop_value(b, 1500)->num == 80);
-    CHECK(!hk_prop_expire(b, 1999));
-    /* nach der Haltezeit gilt der Serverwert */
-    CHECK(hk_prop_expire(b, 2000));
-    CHECK(hk_prop_value(b, 2000)->num == 65);
+    /* Dimmer hat eine Laufzeit: 65 ist ein Zwischenstand, das Ziel bleibt bis Laufzeit + Reserve */
+    CHECK(hk_prop_travelling(b, 2000));
+    CHECK(!hk_prop_expire(b, 2000));
+    CHECK(!hk_prop_expire(b, 1000 + HK_TRAVEL_DIM_MS + HK_TRAVEL_RESERVE_MS - 1));
+    /* danach gilt der Serverwert */
+    CHECK(hk_prop_expire(b, 1000 + HK_TRAVEL_DIM_MS + HK_TRAVEL_RESERVE_MS));
+    CHECK(hk_prop_value(b, 9000)->num == 65);
     /* Grenzen, nur lesen, Wertliste */
     v = hk_val_num(120);
     CHECK(!hk_prop_set_own(b, &v, 3000));
@@ -112,6 +115,41 @@ TEST(haelt_eigene_werte)
     v = hk_val_num(30);
     CHECK(hk_prop_set_own(b, &v, 0xFFFFFF00u));
     CHECK(hk_prop_value(b, 0x00000010u)->num == 30);
+}
+
+/* Rollladen: Zwischenstände ändern das Ziel nicht; Ankunft oder „steht“ gibt den Serverwert frei */
+TEST(haelt_ziel_waehrend_der_fahrt)
+{
+    hk_model_clear(M);
+    apply(LAYOUT, true, true, 0);
+    apply(SNAP, false, true, 0);
+    hk_prop_t *pos = hk_device_prop(&M->devices[1], HK_K_POSITION);
+    CHECK_INT((int)pos->travel_ms, HK_TRAVEL_BLIND_MS); /* keine Angabe: Vorgabe */
+    hk_value_t v = hk_val_num(0);
+    CHECK(hk_prop_set_own(pos, &v, 1000));
+    apply("{\"vals\":{\"d18\":{\"position\":73,\"moving\":\"down\"}}}", false, true, 3000);
+    CHECK(hk_prop_value(pos, 3000)->num == 0); /* Ziel bleibt */
+    CHECK(hk_prop_travelling(pos, 3000));
+    apply("{\"vals\":{\"d18\":{\"position\":1}}}", false, true, 9000); /* angekommen (± Toleranz) */
+    CHECK(!hk_prop_travelling(pos, 9000));
+    CHECK(hk_prop_value(pos, 9000)->num == 1);
+    /* Fahrt angehalten (am Gerät): „steht“ nach „fährt“ gibt den Ist-Stand frei */
+    v = hk_val_num(100);
+    CHECK(hk_prop_set_own(pos, &v, 10000));
+    apply("{\"vals\":{\"d18\":{\"moving\":\"up\",\"position\":20}}}", false, true, 11000);
+    CHECK(hk_prop_value(pos, 11000)->num == 100);
+    apply("{\"vals\":{\"d18\":{\"moving\":\"stop\",\"position\":40}}}", false, true, 12000);
+    CHECK(hk_prop_value(pos, 12000)->num == 40);
+}
+
+/* Laufzeit vom Server: travel in Sekunden */
+TEST(liest_laufzeit)
+{
+    hk_model_clear(M);
+    apply("{\"t\":\"layout\",\"rev\":\"x\",\"rooms\":[],\"devices\":[{\"id\":\"d1\",\"type\":\"blind\",\"name\":\"R\","
+          "\"props\":{\"position\":{\"w\":true,\"travel\":12.5}}}]}",
+          true, true, 0);
+    CHECK_INT((int)hk_device_prop(&M->devices[0], HK_K_POSITION)->travel_ms, 12500);
 }
 
 TEST(rundet_auf_schritte)
@@ -148,6 +186,8 @@ int main(void)
     RUN(setzt_geteilte_layouts_zusammen);
     RUN(uebernimmt_werte);
     RUN(haelt_eigene_werte);
+    RUN(haelt_ziel_waehrend_der_fahrt);
+    RUN(liest_laufzeit);
     RUN(rundet_auf_schritte);
     RUN(kuerzt_namen_an_zeichengrenzen);
     free(M);

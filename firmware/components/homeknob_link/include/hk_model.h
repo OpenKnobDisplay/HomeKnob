@@ -10,6 +10,11 @@
  *
  * Werte beim Drehen: Der Knob zeigt einen gestellten Wert sofort (optimistisch) und nimmt Werte vom Server
  * erst HK_HOLD_MS nach der letzten eigenen Änderung wieder an. Danach gilt wieder der letzte Serverwert.
+ *
+ * Werte mit Laufzeit (Position eines Rollladens, Helligkeit eines Dimmers): Das Gerät meldet unterwegs
+ * Zwischenstände. Der gestellte Wert bleibt dann als Ziel stehen, bis das Gerät es erreicht (± tol),
+ * „steht“ meldet (moving: stop, nachdem es gefahren ist) oder die Laufzeit samt Reserve vorbei ist. Den
+ * Ist-Stand zeigt die Oberfläche getrennt (srv).
  */
 #pragma once
 
@@ -25,6 +30,9 @@
 #define HK_ID_LEN 8      /* "d1234" */
 #define HK_NAME_LEN 40   /* UTF-8, wird gekürzt */
 #define HK_HOLD_MS 1000  /* eigene Werte so lange halten (Protokoll Abschnitt 7) */
+#define HK_TRAVEL_BLIND_MS 30000 /* Laufzeit ohne Angabe des Servers: Rollladen … */
+#define HK_TRAVEL_DIM_MS 3000    /* … Dimmer */
+#define HK_TRAVEL_RESERVE_MS 4000 /* so lange über die Laufzeit hinaus halten */
 
 typedef enum {
     HK_T_LIGHT,
@@ -87,6 +95,8 @@ typedef struct {
     hk_value_t srv;      /* letzter Wert vom Server */
     hk_value_t own;      /* eigener, noch gehaltener Wert */
     uint32_t hold_until; /* bis dahin gilt own (0 = nicht gehalten) */
+    uint32_t travel_ms;  /* Laufzeit von min bis max (0 = sofort): Ziel halten, Ist-Stand animieren */
+    bool moved;          /* seit dem Stellen hat das Gerät „fährt“ gemeldet */
 } hk_prop_t;
 
 typedef struct {
@@ -143,6 +153,8 @@ const hk_value_t *hk_prop_value(const hk_prop_t *p, uint32_t now);
 bool hk_prop_expire(hk_prop_t *p, uint32_t now);
 /** Eigenen Wert setzen (sofort angezeigt, gehalten). Prüft Typ und Grenzen; false = nicht erlaubt. */
 bool hk_prop_set_own(hk_prop_t *p, const hk_value_t *v, uint32_t now);
+/** Gestellter Wert mit Laufzeit noch unterwegs (Ziel gehalten, Gerät noch nicht angekommen)? */
+bool hk_prop_travelling(const hk_prop_t *p, uint32_t now);
 /** Befehl abgelehnt: eigenen Wert verwerfen. */
 void hk_prop_drop_own(hk_prop_t *p);
 
