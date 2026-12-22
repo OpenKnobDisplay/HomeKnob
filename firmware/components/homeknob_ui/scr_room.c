@@ -213,12 +213,16 @@ void scr_room_drag_end(void)
     hk.dirty = true;
 }
 
+/* i im Kreis: 0 … n-1, auch für negative i */
+static int wrap(int i, int n) { return (i % n + n) % n; }
+
 void scr_room_turn(int n)
 {
     if (!s_n || s_held) return;
     ui_list_t *l = list();
     int before = l->sel;
-    ui_list_move(l, s_n, n);
+    if (overview()) ui_list_jump(l, wrap(l->sel + n, s_n)); /* endlos: nach dem letzten Symbol das erste */
+    else ui_list_move(l, s_n, n);
     if (l->sel != before) ui_haptic(0);
     hk.dirty = true;
 }
@@ -229,13 +233,12 @@ void scr_room_swipe(int dir)
         scr_room_turn(dir);
         return;
     }
-    const int size = scr_overview_panel_size();
-    const int p = s_n ? list()->sel / size + dir : -1;
-    if (p < 0 || p >= scr_overview_panels(s_n)) {
+    const int size = scr_overview_panel_size(), panels = scr_overview_panels(s_n);
+    if (!s_n || panels < 2) {
         ui_haptic(1); /* keine weitere Tafel */
         return;
     }
-    ui_list_jump(list(), p * size);
+    ui_list_jump(list(), wrap(list()->sel / size + dir, panels) * size); /* endlos in beide Richtungen */
     ui_haptic(0);
     hk.dirty = true;
 }

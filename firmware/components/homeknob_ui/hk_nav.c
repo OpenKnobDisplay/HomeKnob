@@ -400,8 +400,21 @@ void hk_nav_long_press(int x, int y)
     scr_room_long_press(x, y);
 }
 
+#define WAKE_PAUSE_MS 250 /* so lange muss der Ring ruhen, bis er nach dem Wecken wieder etwas verstellt */
+
 void hk_nav_detent(int n, uint32_t dt_ms)
 {
+    /* Drehen weckt, wie Tippen: Der ganze Schwung zählt dazu, nicht nur seine erste Raste */
+    static bool waking;
+    static uint32_t last;
+    const uint32_t now = lv_tick_get(), pause = lv_tick_diff(now, last);
+    last = now;
+    if (!ui_wake()) {
+        waking = true;
+        return;
+    }
+    if (waking && pause < WAKE_PAUSE_MS) return;
+    waking = false;
     if (scr_wifi_showing() || s_vert) return; /* beim Gerätewechsel nichts verstellen */
     if (hk.screen == HK_SCR_DEVICE) scr_device_turn(n, dt_ms);
     else if (hk.screen == HK_SCR_SETTINGS) scr_settings_turn(n);

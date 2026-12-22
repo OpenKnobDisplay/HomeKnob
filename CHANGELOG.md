@@ -6,6 +6,11 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Turning the ring wakes the display, like a tap does. That turn only wakes; before, it moved the selection
+  unseen while the display was dark.
+- The overview is endless in both directions: after the last symbol or page comes the first one.
+
 ## [0.1.0] – 2026-12-22
 
 First release. Needs the ioBroker adapter

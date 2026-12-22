@@ -9,7 +9,8 @@
  * auf ein Symbol öffnet das Gerät (Szene: auslösen), langes Drücken schaltet direkt.
  *
  * Bis 6 Geräte sind die Symbole groß, darüber kleiner in drei Reihen. Mehr als 11 passen nicht lesbar in den
- * Kreis: Dann geht es mit der Auswahl bzw. mit Wischen hoch/runter zur nächsten Tafel.
+ * Kreis: Dann geht es mit der Auswahl bzw. mit Wischen hoch/runter zur nächsten Tafel, nach der letzten
+ * wieder zur ersten (und umgekehrt).
  *
  * Glas: Je Gerätetyp und Größe gibt es eine einmal gerechnete Scheibe (getönt = an, dazu eine neutrale für
  * „aus“). Die Kacheln zeigen nur deren Bild, auch mehrere dasselbe; Schalten tauscht das Bild ohne Rechnen.
