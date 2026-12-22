@@ -222,7 +222,8 @@ bool hk_ui_dev_active(int dev)
     case HK_T_BLIND: return num(dev, HK_K_POSITION, 0) > 0;
     case HK_T_THERMOSTAT: return num(dev, HK_K_SETPOINT, 0) > num(dev, HK_K_ACTUAL, 99) + 0.2f;
     case HK_T_SENSOR: return boolv(dev, HK_K_CONTACT) == 1 || boolv(dev, HK_K_MOTION) == 1;
-    case HK_T_ENERGY: return num(dev, HK_K_PV, 0) > 50; /* die Sonne liefert */
+    case HK_T_ENERGY: /* die Sonne liefert; ohne Solaranlage: es wird etwas verbraucht */
+        return num(dev, hk_device_prop((hk_device_t *)d, HK_K_PV) ? HK_K_PV : HK_K_LOAD, 0) > 50;
     default: return false;
     }
 }
@@ -234,6 +235,46 @@ void hk_fmt_num(char *buf, int cap, float x, int decimals)
     for (char *p = buf; *p; p++) {
         if (*p == '.') *p = ','; /* Dezimalkomma */
     }
+}
+
+hk_key_t hk_ui_energy_key(int dev)
+{
+    static const hk_key_t ORDER[] = {HK_K_PV, HK_K_LOAD, HK_K_GRID, HK_K_BATTERY_POWER, HK_K_ENERGY_TOTAL};
+    for (size_t i = 0; i < sizeof ORDER / sizeof ORDER[0]; i++) {
+        if (hk_device_prop(&hk.m->devices[dev], ORDER[i])) return ORDER[i];
+    }
+    return HK_K_PV;
+}
+
+bool hk_key_is_meter(hk_key_t k) { return k == HK_K_ENERGY_TOTAL || k == HK_K_GAS_TOTAL || k == HK_K_WATER_TOTAL; }
+
+void hk_fmt_meter(char *buf, int cap, float x)
+{
+    /* ab 1000 ohne Nachkommastelle, ab 10000 mit schmaler Lücke je drei Stellen: 12 345 */
+    if (fabsf(x) < 1000) {
+        hk_fmt_num(buf, cap, x, 1);
+        return;
+    }
+    char d[16];
+    snprintf(d, sizeof d, "%.0f", (double)x);
+    const int len = (int)strlen(d), neg = d[0] == '-';
+    int o = 0;
+    for (int i = 0; i < len && o < cap - 1; i++) {
+        if (len - neg > 4 && i > neg && (len - i) % 3 == 0) buf[o++] = ' ';
+        if (o < cap - 1) buf[o++] = d[i];
+    }
+    buf[o] = 0;
+}
+
+/* Zählerstand mit Einheit; ohne Wert bleibt buf leer */
+static void meter_text(int dev, hk_key_t k, char *buf, int cap)
+{
+    const float x = num(dev, k, NAN);
+    const hk_prop_t *p = hk_device_prop(&hk.m->devices[dev], k);
+    if (isnan(x) || !p) return;
+    char n[16];
+    hk_fmt_meter(n, sizeof n, x);
+    snprintf(buf, (size_t)cap, "%s %s", n, p->unit);
 }
 
 void hk_ui_dev_state(int dev, char *buf, int cap)
@@ -284,11 +325,14 @@ void hk_ui_dev_state(int dev, char *buf, int cap)
         break;
     }
     case HK_T_ENERGY: {
-        float pv = num(dev, HK_K_PV, NAN);
-        if (!isnan(pv)) hk_fmt_num(n, sizeof n, pv >= 1000 ? pv / 1000 : pv, pv >= 1000 ? 1 : 0),
-            snprintf(buf, (size_t)cap, "%s %s", n, pv >= 1000 ? "kW" : "W");
+        float w = num(dev, hk_ui_energy_key(dev), NAN);
+        if (hk_ui_energy_key(dev) == HK_K_ENERGY_TOTAL) meter_text(dev, HK_K_ENERGY_TOTAL, buf, cap);
+        else if (!isnan(w)) hk_fmt_num(n, sizeof n, fabsf(w) >= 1000 ? w / 1000 : w, fabsf(w) >= 1000 ? 1 : 0),
+            snprintf(buf, (size_t)cap, "%s %s", n, fabsf(w) >= 1000 ? "kW" : "W");
         break;
     }
+    case HK_T_GAS: meter_text(dev, HK_K_GAS_TOTAL, buf, cap); break;
+    case HK_T_WATER: meter_text(dev, HK_K_WATER_TOTAL, buf, cap); break;
     default: break;
     }
     if (!buf[0]) snprintf(buf, (size_t)cap, "–");
@@ -304,6 +348,8 @@ lv_color_t hk_type_color(hk_type_t t)
     case HK_T_SCENE: return lv_color_hex(0xB388FF);      /* Violett */
     case HK_T_SENSOR: return lv_color_hex(0x66D19E);     /* Salbei */
     case HK_T_ENERGY: return lv_color_hex(0xFFD54F);     /* Sonne */
+    case HK_T_GAS: return lv_color_hex(0xF48FB1);        /* Rosé */
+    case HK_T_WATER: return lv_color_hex(0x4FC3F7);      /* Wasserblau */
     default: return lv_color_hex(0x9FA8B8);
     }
 }

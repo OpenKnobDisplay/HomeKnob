@@ -25,7 +25,7 @@
 
 #define HK_MAX_ROOMS 32
 #define HK_MAX_DEVICES 160
-#define HK_MAX_PROPS 6   /* Eigenschaften je Gerät (der größte Typ hat 5) */
+#define HK_MAX_PROPS 6   /* Eigenschaften je Gerät (der größte Typ, energy, hat 6) */
 #define HK_MAX_VALUES 6  /* erlaubte Werte einer Text-Eigenschaft */
 #define HK_ID_LEN 8      /* "d1234" */
 #define HK_NAME_LEN 40   /* UTF-8, wird gekürzt */
@@ -42,6 +42,8 @@ typedef enum {
     HK_T_SCENE,
     HK_T_SENSOR,
     HK_T_ENERGY,
+    HK_T_GAS,
+    HK_T_WATER,
     HK_T_UNKNOWN,
 } hk_type_t;
 
@@ -70,6 +72,9 @@ typedef enum {
     HK_K_GRID,
     HK_K_BATTERY_POWER,
     HK_K_BATTERY,
+    HK_K_ENERGY_TOTAL, /* Zählerstände: Strom (kWh), Gas (m³ oder kWh), Wasser (l oder m³) */
+    HK_K_GAS_TOTAL,
+    HK_K_WATER_TOTAL,
     HK_K_COUNT,
     HK_K_NONE = -1,
 } hk_key_t;

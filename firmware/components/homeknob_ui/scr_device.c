@@ -55,7 +55,7 @@ static hk_key_t main_key(int dev)
         }
         return d->nprops ? d->props[0].key : HK_K_NONE;
     }
-    case HK_T_ENERGY: return hk_device_prop(d, HK_K_PV) ? HK_K_PV : (d->nprops ? d->props[0].key : HK_K_NONE);
+    case HK_T_ENERGY: return hk_ui_energy_key(dev);
     default: return d->nprops ? d->props[0].key : HK_K_NONE;
     }
 }
@@ -217,6 +217,11 @@ static void main_text(int dev, hk_key_t k, char *val, int vcap, char *unit, int 
         u = "W";
     }
     if (k == HK_K_CO2) u = "ppm";
+    if (hk_key_is_meter(k)) {
+        hk_fmt_meter(val, vcap, x);
+        snprintf(unit, (size_t)ucap, "%s", u);
+        return;
+    }
     hk_fmt_num(val, vcap, x, dec);
     if (dec && !strchr(val, ',')) strncat(val, ",0", (size_t)vcap - strlen(val) - 1);
     snprintf(unit, (size_t)ucap, "%s", u);
@@ -246,6 +251,8 @@ static void sub_text(int dev, hk_key_t k, char *buf, int cap)
         break;
     }
     case HK_T_SCENE: snprintf(buf, (size_t)cap, "%s", TR("Antippen zum Auslösen")); break;
+    case HK_T_GAS:
+    case HK_T_WATER: snprintf(buf, (size_t)cap, "%s", TR("Zählerstand")); break;
     default: break;
     }
 }
@@ -270,7 +277,7 @@ static void extra_text(int dev, hk_key_t main, char *buf, int cap, uint32_t now)
     char v[16], u[8];
     main_text(dev, k, v, sizeof v, u, sizeof u);
     const char *name = k == HK_K_LOAD ? TR("Verbrauch") : k == HK_K_BATTERY ? TR("Akku")
-                     : k == HK_K_GRID ? TR("Netz") : k == HK_K_HUMIDITY ? TR("Feuchte") : "";
+                     : k == HK_K_GRID ? TR("Netz") : k == HK_K_HUMIDITY ? TR("Feuchte") : k == HK_K_ENERGY_TOTAL ? TR("Zähler") : "";
     snprintf(buf, (size_t)cap, "%s%s%s%s%s", name, name[0] ? " " : "", v, u[0] ? " " : "", u);
 }
 
@@ -349,7 +356,8 @@ void scr_device_render(uint32_t now, float dt, bool shown)
     float lo, hi, step, target = 0;
     range(dev, k, &lo, &hi, &step);
     const hk_value_t *v = k != HK_K_NONE ? hk_ui_val(dev, k) : NULL;
-    bool ring = k != HK_K_NONE && k != HK_K_TRIGGER && k != HK_K_CONTACT && k != HK_K_MOTION;
+    bool ring = k != HK_K_NONE && k != HK_K_TRIGGER && k != HK_K_CONTACT && k != HK_K_MOTION &&
+                !hk_key_is_meter(k); /* ein Zählerstand hat kein Ende */
     if (v && v->kind == HK_V_NUM) target = (v->num - lo) / (hi - lo);
     else if (v && v->kind == HK_V_BOOL) target = v->b ? 1 : 0;
     if (target < 0) target = 0;

@@ -49,7 +49,11 @@ static const char DEMO_LAYOUT[] =
     "{\"id\":\"d11\",\"room\":\"r4\",\"type\":\"energy\",\"name\":\"Solaranlage\","
     " \"props\":{\"pv\":{\"unit\":\"W\"},\"load\":{\"unit\":\"W\"},\"battery\":{\"unit\":\"%\"}}},"
     "{\"id\":\"d12\",\"room\":null,\"type\":\"scene\",\"name\":\"Abendstimmung\",\"props\":{\"trigger\":{\"w\":true}}},"
-    "{\"id\":\"d13\",\"room\":\"r3\",\"type\":\"scene\",\"name\":\"Alles aus\",\"props\":{\"trigger\":{\"w\":true}}}"
+    "{\"id\":\"d13\",\"room\":\"r3\",\"type\":\"scene\",\"name\":\"Alles aus\",\"props\":{\"trigger\":{\"w\":true}}},"
+    "{\"id\":\"d14\",\"room\":\"r4\",\"type\":\"energy\",\"name\":\"Stromzähler\","
+    " \"props\":{\"load\":{\"unit\":\"W\"},\"energy_total\":{\"unit\":\"kWh\"}}},"
+    "{\"id\":\"d15\",\"room\":\"r4\",\"type\":\"gas\",\"name\":\"Gaszähler\",\"props\":{\"gas_total\":{\"unit\":\"m³\"}}},"
+    "{\"id\":\"d16\",\"room\":\"r4\",\"type\":\"water\",\"name\":\"Wasserzähler\",\"props\":{\"water_total\":{\"unit\":\"l\"}}}"
     "]}";
 
 static const char DEMO_SNAP[] =
@@ -60,7 +64,8 @@ static const char DEMO_SNAP[] =
     "\"d6\":{\"setpoint\":21.5,\"actual\":20.8,\"humidity\":44},"
     "\"d7\":{\"on\":false,\"brightness\":80},\"d8\":{\"position\":0},"
     "\"d9\":{\"on\":false},\"d10\":{\"contact\":false},"
-    "\"d11\":{\"pv\":3480,\"load\":920,\"battery\":78}}}";
+    "\"d11\":{\"pv\":3480,\"load\":920,\"battery\":78},"
+    "\"d14\":{\"load\":430,\"energy_total\":18342.7},\"d15\":{\"gas_total\":4821.36},\"d16\":{\"water_total\":345678}}}";
 
 static int app_arg(int argc, char **argv, int i)
 {

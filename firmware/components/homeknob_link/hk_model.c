@@ -9,11 +9,13 @@
 #include <math.h>
 #include <string.h>
 
-static const char *const TYPES[] = {"light", "switch", "blind", "thermostat", "scene", "sensor", "energy"};
+static const char *const TYPES[] = {"light", "switch", "blind", "thermostat", "scene", "sensor", "energy",
+                                    "gas",   "water"};
 static const char *const KEYS[HK_K_COUNT] = {
     "on",  "brightness", "ct",        "position", "stop",   "tilt",          "moving",      "setpoint",
     "actual", "mode",    "humidity",  "trigger",  "temperature", "contact",  "motion",      "co2",
     "voc", "air_quality", "battery_low", "pv",    "load",   "grid",          "battery_power", "battery",
+    "energy_total", "gas_total", "water_total",
 };
 
 hk_type_t hk_type_from_str(const char *s)

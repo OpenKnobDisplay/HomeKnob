@@ -179,6 +179,23 @@ TEST(kuerzt_namen_an_zeichengrenzen)
     CHECK_INT(strlen(M->devices[0].name), 38);
 }
 
+TEST(liest_zaehler)
+{
+    hk_model_clear(M);
+    apply("{\"rev\":\"1\",\"rooms\":[],\"devices\":["
+          "{\"id\":\"d1\",\"type\":\"energy\",\"name\":\"Strom\",\"props\":{\"load\":{\"unit\":\"W\"},\"energy_total\":{\"unit\":\"kWh\"},"
+          "\"pv\":{},\"grid\":{},\"battery_power\":{},\"battery\":{}}},"
+          "{\"id\":\"d2\",\"type\":\"gas\",\"name\":\"Gas\",\"props\":{\"gas_total\":{\"unit\":\"m³\"}}},"
+          "{\"id\":\"d3\",\"type\":\"water\",\"name\":\"Wasser\",\"props\":{\"water_total\":{\"unit\":\"l\"}}}]}",
+          true, true, 0);
+    CHECK_INT(M->ndevices, 3);
+    CHECK_INT(M->devices[0].nprops, 6); /* alle passen in HK_MAX_PROPS */
+    CHECK_INT(M->devices[1].type, HK_T_GAS);
+    CHECK(strcmp(hk_device_prop(&M->devices[1], HK_K_GAS_TOTAL)->unit, "m³") == 0);
+    CHECK_INT(M->devices[2].type, HK_T_WATER);
+    CHECK(hk_device_prop(&M->devices[2], HK_K_WATER_TOTAL) != NULL);
+}
+
 int main(void)
 {
     M = calloc(1, sizeof *M);
@@ -190,6 +207,7 @@ int main(void)
     RUN(liest_laufzeit);
     RUN(rundet_auf_schritte);
     RUN(kuerzt_namen_an_zeichengrenzen);
+    RUN(liest_zaehler);
     free(M);
     return TEST_RESULT();
 }

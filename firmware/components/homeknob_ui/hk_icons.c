@@ -137,6 +137,20 @@ static void draw_cb(lv_event_t *e)
         line(L, &a, s, 17.5f, 10.5f, 12, 10.5f, c, W);
         line(L, &a, s, 12, 10.5f, 13.5f, 2.5f, c, W);
         break;
+    case HK_T_GAS: /* Flamme: außen spitz, innen klein */
+        arc(L, &a, s, 12, 14.5f, 6.5f, 340, 200, c, W);
+        line(L, &a, s, 5.9f, 12.3f, 12.5f, 2.5f, c, W);
+        line(L, &a, s, 12.5f, 2.5f, 14.6f, 8.6f, c, W);
+        line(L, &a, s, 14.6f, 8.6f, 16.2f, 7.2f, c, W);
+        line(L, &a, s, 16.2f, 7.2f, 18.1f, 12.3f, c, W);
+        arc(L, &a, s, 12, 16.2f, 2.6f, 0, 180, c, W);
+        break;
+    case HK_T_WATER: /* Tropfen */
+        arc(L, &a, s, 12, 14.5f, 6.5f, 335, 205, c, W);
+        line(L, &a, s, 6.1f, 11.8f, 12, 2.8f, c, W);
+        line(L, &a, s, 12, 2.8f, 17.9f, 11.8f, c, W);
+        arc(L, &a, s, 12, 14.5f, 3.4f, 30, 90, c, W);
+        break;
     default: /* Haus */
         line(L, &a, s, 3.5f, 11.5f, 12, 4, c, W);
         line(L, &a, s, 12, 4, 20.5f, 11.5f, c, W);

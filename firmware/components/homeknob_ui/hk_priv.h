@@ -63,6 +63,9 @@ const ui_opt_t *hk_app_opts(int *n);
 lv_color_t hk_type_color(hk_type_t t);
 /** Zahl mit Dezimalkomma */
 void hk_fmt_num(char *buf, int cap, float x, int decimals);
+void hk_fmt_meter(char *buf, int cap, float x); /* Zählerstand: „1234“, „12 345“ */
+bool hk_key_is_meter(hk_key_t k);
+hk_key_t hk_ui_energy_key(int dev); /* Hauptwert eines Energiegeräts: Solar, sonst Verbrauch, Netz, Speicher, Zähler */
 
 /* hk_glass.c: Glas-Hintergründe je Gerätetyp (einmal gerechnet) */
 void hk_glass_init(void);

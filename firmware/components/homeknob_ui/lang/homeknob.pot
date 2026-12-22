@@ -183,6 +183,14 @@ msgstr ""
 msgid "Zu"
 msgstr ""
 
+#: components/homeknob_ui/scr_device.c
+msgid "Zähler"
+msgstr ""
+
+#: components/homeknob_ui/scr_device.c
+msgid "Zählerstand"
+msgstr ""
+
 #: components/homeknob_ui/hk_app.c
 msgid "Übersicht"
 msgstr ""

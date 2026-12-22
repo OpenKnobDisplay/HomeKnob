@@ -27,6 +27,8 @@ All notable changes to HomeKnob are listed here. The format follows
   longer stutter; Wi-Fi and the adapter search already run meanwhile.
 - The display stays bright while the knob searches for the adapter, connects or shows the pairing code (at most
   10 minutes without input).
+- Meters: electricity (current power and reading), gas (m³ or kWh) and water (l or m³) with their own icon and
+  colour; an energy device no longer needs a solar system.
 - Room list: swiping up or down follows the finger and moves by exactly one device.
 
 ### Changed
