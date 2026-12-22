@@ -98,6 +98,7 @@ void hk_nav_page(int delta);
 /** Seiten für die Punkte der Kopfzeile: Räume (und Favoriten), dazu die Einstellungen (eigenständig) */
 int hk_nav_pages(void);
 void hk_nav_open_settings(void);
+float hk_nav_warm(void); /* ein Schritt Vorabrechnen, liefert den Fortschritt (ui_module_t.warm) */
 bool hk_nav_sliding(void); /* Blättern zwischen Seiten läuft */
 
 /* scr_settings.c (nur eigenständig, nicht in KnobOS) */
@@ -149,5 +150,7 @@ void scr_overview_create(lv_obj_t *parent);
 void scr_overview_hide(void);
 /** Zeigt die Tafel mit der Auswahl sel; Treffer eines Geräts: hit0 + Nummer in devs */
 void scr_overview_render(const uint16_t *devs, int n, int sel, int hit0, float dt);
+bool scr_overview_warm(void); /* nächste Glas-Kachel vorab rechnen; true = alle fertig */
+
 int scr_overview_panels(int n);
 int scr_overview_panel_size(void);

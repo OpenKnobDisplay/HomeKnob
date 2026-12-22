@@ -18,6 +18,7 @@
  */
 #include "hk_priv.h"
 #include "ui_script.h"
+#include "ui_start.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -506,13 +507,28 @@ static void step_slide(uint32_t now)
     s_slide = s_slide_from + (to - s_slide_from) * e;
 }
 
-/* Leerlauf: Farben und Glaskarten vorab rechnen, damit der erste Wechsel zu einem Typ nicht stockt */
+/* Farben, Glasflächen und Einstellungsseite vorab rechnen, damit später nichts stockt: beim Start ein Schritt je
+ * Takt (Startbild), sonst (Glas erst später eingeschaltet) nebenbei im Leerlauf */
+#define WARM_STEPS (HK_TINT_SETTINGS + 1 + 3 * (HK_T_UNKNOWN + 1) + 8) /* ungefähr, nur für den Fortschritt */
+
+float hk_nav_warm(void)
+{
+    static int n;
+    if (s_warm_done || !ui_glass_on()) return 1;
+    n++;
+    if (hk_glass_warm() && scr_room_warm() && scr_device_warm() && scr_overview_warm() && scr_settings_warm()) {
+        s_warm_done = true;
+        return 1;
+    }
+    return fminf(0.97f, (float)n / (float)WARM_STEPS);
+}
+
 static void step_warm(uint32_t now)
 {
-    if (s_warm_done || !ui_glass_on() || s_drag.down || s_sl != SL_IDLE || s_zoom != s_zoom_to) return;
+    if (s_warm_done || ui_start_showing() || s_drag.down || s_sl != SL_IDLE || s_zoom != s_zoom_to) return;
     if (lv_tick_diff(now, s_warm_t) < WARM_EVERY_MS) return;
     s_warm_t = now;
-    if (hk_glass_warm() && scr_room_warm() && scr_device_warm() && scr_settings_warm()) s_warm_done = true;
+    hk_nav_warm();
 }
 
 void hk_nav_tick(uint32_t now, float dt)

@@ -55,18 +55,18 @@ static tint_t *make(hk_type_t t)
     uint8_t col[3] = {c.red, c.green, c.blue};
     x->frost = malloc((size_t)fs * fs * 3);
     x->bd = malloc(n * 2);
-    uint8_t *tmp = malloc(n * 3);
+    uint8_t *tmp = t == HK_TINT_SETTINGS ? malloc((size_t)fs * fs * 3) : x->frost; /* nur für den zweiten Verlauf */
     if (!x->frost || !x->bd || !tmp) {
-        free(x->frost), free(x->bd), free(tmp);
+        if (tmp != x->frost) free(tmp);
+        free(x->frost), free(x->bd);
         x->frost = NULL, x->bd = NULL;
         return NULL;
     }
     ui_glass_make_gradient(col, fs, x->frost);
     if (t == HK_TINT_SETTINGS) settings_gradient(fs, x->frost, tmp);
-    ui_img_resize(x->frost, fs, fs, tmp, UI_D, UI_D);
-    ui_img_color(tmp, n, 1.0f, UI_GLASS_BACKDROP);
-    ui_img_to_rgb565_fine(tmp, UI_D, UI_D, x->bd); /* Fehlerverteilung: dunkle Verläufe ohne Stufen */
-    free(tmp);
+    if (tmp != x->frost) free(tmp);
+    /* Fehlerverteilung: dunkle Verläufe ohne Stufen */
+    ui_img_upscale_rgb565_fine(x->frost, fs, fs, UI_GLASS_BACKDROP, x->bd, UI_D, UI_D);
     lv_image_dsc_t *d = &x->dsc;
     memset(d, 0, sizeof *d);
     d->header.magic = LV_IMAGE_HEADER_MAGIC;

@@ -22,7 +22,9 @@ All notable changes to HomeKnob are listed here. The format follows
   same direction; the settings page works the same way. Small arrows at the edge show where you can swipe.
 - Device view: swipe up or down to go to the next or previous device of the room.
 - Setting "Favorites": show the favourites as an overview, all devices at a glance as small symbols with their
-  state (tap opens, long press switches).
+  state (tap opens, long press switches); in the glass design the symbols are glass discs.
+- Start screen with progress: all glass surfaces are prepared while it is shown, so the first transitions no
+  longer stutter; Wi-Fi and the adapter search already run meanwhile.
 - The display stays bright while the knob searches for the adapter, connects or shows the pairing code (at most
   10 minutes without input).
 - Room list: swiping up or down follows the finger and moves by exactly one device.

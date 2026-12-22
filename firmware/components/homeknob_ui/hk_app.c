@@ -17,6 +17,7 @@
 #include "sk_setup.h"
 #include "ui_apps.h"
 #include "ui_battery.h"
+#include "ui_start.h"
 
 hk_ui_t hk;
 
@@ -524,6 +525,8 @@ const ui_opt_t *hk_app_opts(int *n)
 
 static const ui_opt_t *mod_settings(int *n) { return hk_app_opts(n); }
 
+static const ui_start_t START = {.a = "Home", .b = "Knob", .a_bold = true, .color = 0xFFB347};
+
 static const ui_module_t MODULE = {
     .name = "HomeKnob",
     .register_settings = register_settings,
@@ -545,6 +548,8 @@ static const ui_module_t MODULE = {
     .accent_changed = mod_accent_changed,
     .show = mod_show,
     .icon = mod_icon,
+    .warm = hk_nav_warm,
+    .start = &START,
     .color = 0xFFB347,
     .settings = mod_settings,
 };
