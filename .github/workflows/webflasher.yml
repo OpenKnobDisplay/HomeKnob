@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 HomeKnob contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Web-Flasher aus einem vorhandenen Release neu veröffentlichen, ohne die Firmware neu zu bauen (z. B. nach dem
+# Einschalten von Pages oder einer Änderung an firmware/webflasher/index.html):
+#   gh workflow run webflasher.yml -f tag=vX.Y.Z
+# Bei einem neuen Release veröffentlicht release.yml die Seite selbst.
+name: Web-Flasher
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release, z. B. v0.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dateien aus dem Release holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          DIR="$RUNNER_TEMP/pages"
+          mkdir -p "$DIR/licenses"
+          gh release download "$TAG" -D "$DIR"
+          (cd "$DIR" && sha256sum -c SHA256SUMS)
+          rm "$DIR"/*-full.bin "$DIR/ota.json" # zu groß bzw. nur für Updates über WLAN
+          unzip -q "$DIR/licenses.zip" -d "$DIR/licenses" && rm "$DIR/licenses.zip"
+          sed "s/@VERSION@/${TAG#v}/g" firmware/webflasher/index.html > "$DIR/index.html"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/pages
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

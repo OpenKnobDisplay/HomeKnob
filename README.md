@@ -9,8 +9,10 @@ Drehring. Angebunden über den ioBroker-Adapter [ioBroker.homeknob](https://gith
 ## Installieren
 
 1. Adapter [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob) ab 0.0.7 in ioBroker installieren.
-2. Firmware vom neuesten [Release](../../releases) aufspielen: `homeknob-<Version>-full.bin` per USB mit
-   `esptool --chip esp32p4 write-flash 0 homeknob-<Version>-full.bin` (löscht WLAN und Einstellungen).
+2. Firmware im Browser aufspielen (Chrome oder Edge am Computer, Gerät per USB-C):
+   **[Web-Flasher](https://openknobdisplay.github.io/HomeKnob/)**. Ohne Browser: `homeknob-<Version>-full.bin` vom neuesten
+   [Release](../../releases) mit `esptool --chip esp32p4 write-flash 0 homeknob-<Version>-full.bin` (löscht WLAN und
+   Einstellungen).
 3. Das Gerät öffnet einen eigenen Hotspot; über den QR-Code am Display mit dem Handy das WLAN einrichten (nur
    2,4 GHz). Danach findet es den Adapter und zeigt einen Code zum Koppeln.
 
@@ -35,7 +37,7 @@ HomeKnob ist eine App auf [KnobCore](https://github.com/OpenKnobDisplay/KnobCore
 
 - **allein** als eigene Firmware (wie [SoKnob](https://github.com/OpenKnobDisplay/SoKnob) für Sonos),
 - **zusammen mit anderen Apps** in [KnobOS](https://github.com/OpenKnobDisplay/KnobOS), umgeschaltet mit der
-  Gehäusetaste wie bei einer Smartwatch (geplant).
+  Gehäusetaste wie bei einer Smartwatch.
 
 ## Bausteine
 
