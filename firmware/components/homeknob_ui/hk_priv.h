@@ -86,6 +86,7 @@ void hk_icon_set(lv_obj_t *icon, hk_type_t type, lv_color_t color, bool active);
 
 /* hk_nav.c */
 void hk_nav_create(lv_obj_t *parent);
+void hk_nav_start(void); /* sofort zur ersten Seite: Übersicht bzw. Favoriten, ohne Favoriten der erste Raum */
 void hk_nav_tick(uint32_t now, float dt);
 void hk_nav_detent(int n, uint32_t dt_ms);
 void hk_nav_key(int key);

@@ -27,7 +27,6 @@ static struct {
     char server[64];      /* "host" oder "host:port" */
     char key[HK_KEY_LEN]; /* Schlüssel aus dem Koppeln */
     char key_server[HK_SERVER_LEN];
-    char page[HK_ID_LEN]; /* zuletzt gezeigter Raum */
 } s_cfg;
 
 /* Schlüssel aus dem Netz-Task: hier abgelegt, im LVGL-Thread gespeichert */
@@ -40,7 +39,6 @@ static bool parse(const char *key, char *val)
     if (!strcmp(key, "hk_server")) snprintf(s_cfg.server, sizeof s_cfg.server, "%s", val);
     else if (!strcmp(key, "hk_key")) snprintf(s_cfg.key, sizeof s_cfg.key, "%s", val);
     else if (!strcmp(key, "hk_key_server")) snprintf(s_cfg.key_server, sizeof s_cfg.key_server, "%s", val);
-    else if (!strcmp(key, "hk_page")) snprintf(s_cfg.page, sizeof s_cfg.page, "%s", val);
     else if (!strcmp(key, "hk_fav_grid")) hk.fav_grid = atoi(val) != 0;
     else return false;
     return true;
@@ -51,7 +49,6 @@ static void build(ui_settings_buf_t *b)
     ui_settings_put(b, "hk_server=%s\n", s_cfg.server);
     ui_settings_put(b, "hk_key=%s\n", s_cfg.key);
     ui_settings_put(b, "hk_key_server=%s\n", s_cfg.key_server);
-    ui_settings_put(b, "hk_page=%s\n", s_cfg.page);
     ui_settings_put(b, "hk_fav_grid=%d\n", hk.fav_grid);
 }
 
@@ -115,7 +112,7 @@ static void rebuild_pages(void)
             }
         }
     }
-    /* gemerkten Raum wiederfinden */
+    /* gezeigten Raum wiederfinden; nach dem Start keiner: erste Seite (Favoriten, falls vorhanden) */
     hk.page = 0;
     for (int i = 0; i < hk.npages; i++) {
         const char *id = hk.page_room[i] == HK_PAGE_FAV ? "fav" : m->rooms[hk.page_room[i]].id;
@@ -359,7 +356,6 @@ lv_color_t hk_type_color(hk_type_t t)
 static void mod_init(void)
 {
     if (!hk.m) hk.m = calloc(1, sizeof *hk.m);
-    snprintf(hk.page_id, sizeof hk.page_id, "%s", s_cfg.page);
     hk_glass_init();
     if (hk.demo) rebuild_pages();
 }
@@ -500,6 +496,7 @@ static void mod_accent_changed(lv_color_t c)
 static void mod_show(bool on)
 {
     hk_glass_use(on);
+    if (on) hk_nav_start(); /* aus der App-Auswahl geöffnet (KnobOS) */
     hk_nav_show(on);
 }
 
@@ -508,7 +505,7 @@ static void mod_icon(lv_obj_t *parent, int32_t size)
 {
     lv_obj_t *base = ui_apps_icon_base(parent, size);
     lv_obj_t *ic = hk_icon_create(base, size * 56 / 100);
-    hk_icon_set(ic, HK_T_LIGHT, lv_color_hex(0xFFB347), true);
+    hk_icon_set(ic, HK_T_LIGHT, ui_apps_icon_on_glass() ? UI_COL_WHITE : lv_color_hex(0xFFB347), true);
     lv_obj_center(ic);
 }
 
@@ -629,9 +626,5 @@ void hk_ui_remember_page(void)
     if (!hk.demo && strcmp(watched, id)) {
         bool fav = hk.page_room[hk.page] == HK_PAGE_FAV;
         if (hk_task_watch(fav ? NULL : id, fav)) snprintf(watched, sizeof watched, "%s", id);
-    }
-    if (strcmp(s_cfg.page, id)) {
-        snprintf(s_cfg.page, sizeof s_cfg.page, "%s", id);
-        ui_settings_save();
     }
 }

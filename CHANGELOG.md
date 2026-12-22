@@ -7,6 +7,8 @@ All notable changes to HomeKnob are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
+- HomeKnob always starts with the overview or favorites instead of the room shown last; in KnobOS also
+  whenever the app is opened.
 - Screen functions have their own prefix, so HomeKnob and SoKnob fit into one firmware (KnobOS).
 
 ## [0.2.0] – 2026-12-22

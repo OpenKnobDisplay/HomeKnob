@@ -430,6 +430,15 @@ void hk_nav_home(bool silently)
 
 bool hk_nav_at_home(void) { return hk.screen == HK_SCR_ROOM; }
 
+void hk_nav_start(void)
+{
+    if (s_sl != SL_IDLE) slide_abort();
+    room_drag_abort();
+    apply(HK_SCR_ROOM, 0);
+    hk.page_id[0] = 0; /* ohne Daten: später die erste Seite */
+    hk_ui_remember_page();
+}
+
 void hk_nav_show(bool on)
 {
     s_shown = on;
