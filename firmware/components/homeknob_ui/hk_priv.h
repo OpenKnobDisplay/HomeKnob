@@ -105,55 +105,55 @@ float hk_nav_warm(void); /* ein Schritt Vorabrechnen, liefert den Fortschritt (u
 bool hk_nav_sliding(void); /* Blättern zwischen Seiten läuft */
 
 /* scr_settings.c (nur eigenständig, nicht in KnobOS) */
-void scr_settings_create(lv_obj_t *parent);
-bool scr_settings_available(void);
-lv_obj_t *scr_settings_obj(void); /* Behälter der Seite (Blättern), NULL in KnobOS */
-void scr_settings_render(uint32_t now, float dt, bool on);
-void scr_settings_tap(int y);
-void scr_settings_turn(int step);
-bool scr_settings_warm(void); /* Leerlauf: Seite einmal vorab zeichnen (Schriften, Glas); true = fertig */
+void hk_scr_settings_create(lv_obj_t *parent);
+bool hk_scr_settings_available(void);
+lv_obj_t *hk_scr_settings_obj(void); /* Behälter der Seite (Blättern), NULL in KnobOS */
+void hk_scr_settings_render(uint32_t now, float dt, bool on);
+void hk_scr_settings_tap(int y);
+void hk_scr_settings_turn(int step);
+bool hk_scr_settings_warm(void); /* Leerlauf: Seite einmal vorab zeichnen (Schriften, Glas); true = fertig */
 
 /* scr_link.c */
-void scr_link_wake(void);       /* nach dem Aufwecken: Verbinden braucht kurz, noch keinen Hinweis zeigen */
-void scr_link_render_off(void); /* Einstellungen offen: Ansicht und Hinweis ausblenden */
+void hk_scr_link_wake(void);       /* nach dem Aufwecken: Verbinden braucht kurz, noch keinen Hinweis zeigen */
+void hk_scr_link_render_off(void); /* Einstellungen offen: Ansicht und Hinweis ausblenden */
 
 /* scr_room.c */
-void scr_room_create(lv_obj_t *parent);
-void scr_room_render(uint32_t now, float dt, bool shown);
-void scr_room_turn(int n);
-void scr_room_swipe(int dir); /* hoch/runter gewischt: Liste ein Gerät, Übersicht eine Tafel weiter (dir ±1) */
+void hk_scr_room_create(lv_obj_t *parent);
+void hk_scr_room_render(uint32_t now, float dt, bool shown);
+void hk_scr_room_turn(int n);
+void hk_scr_room_swipe(int dir); /* hoch/runter gewischt: Liste ein Gerät, Übersicht eine Tafel weiter (dir ±1) */
 /** Liste folgt dem Finger: dy = Weg in px seit dem Aufsetzen, take = weit genug für das Nachbargerät */
-void scr_room_drag(int32_t dy, bool take);
-bool scr_room_dragging(void);
-void scr_room_drag_end(void); /* losgelassen oder abgebrochen: gleitet auf die Auswahl */
-void scr_room_tap(int x, int y);
-void scr_room_long_press(int x, int y);
-int scr_room_selected(void); /* Gerät unter der Auswahl, -1 = keins */
+void hk_scr_room_drag(int32_t dy, bool take);
+bool hk_scr_room_dragging(void);
+void hk_scr_room_drag_end(void); /* losgelassen oder abgebrochen: gleitet auf die Auswahl */
+void hk_scr_room_tap(int x, int y);
+void hk_scr_room_long_press(int x, int y);
+int hk_scr_room_selected(void); /* Gerät unter der Auswahl, -1 = keins */
 /** Nachbar eines Geräts in der Liste des Raums (dir ±1, ohne Szenen: die haben keine Ansicht), -1 = keiner */
-int scr_room_neighbor(int dev, int dir);
-void scr_room_select(int dev); /* Auswahl der Liste ohne Gleiten auf dieses Gerät */
+int hk_scr_room_neighbor(int dev, int dir);
+void hk_scr_room_select(int dev); /* Auswahl der Liste ohne Gleiten auf dieses Gerät */
 /** Im Leerlauf: nächste Glaskarte vorab rechnen; true = alle fertig */
-bool scr_room_warm(void);
+bool hk_scr_room_warm(void);
 
 /* scr_device.c */
-void scr_device_create(lv_obj_t *parent);
-void scr_device_render(uint32_t now, float dt, bool shown);
-void scr_device_turn(int n, uint32_t dt_ms);
-void scr_device_tap(int x, int y);
-bool scr_device_warm(void); /* Leerlauf: nächste Glasscheibe vorab rechnen; true = alle fertig */
+void hk_scr_device_create(lv_obj_t *parent);
+void hk_scr_device_render(uint32_t now, float dt, bool shown);
+void hk_scr_device_turn(int n, uint32_t dt_ms);
+void hk_scr_device_tap(int x, int y);
+bool hk_scr_device_warm(void); /* Leerlauf: nächste Glasscheibe vorab rechnen; true = alle fertig */
 
 /* scr_link.c: Verbindung, Koppeln (liegt über den Screens, solange nicht verbunden) */
-void scr_link_create(lv_obj_t *parent);
-bool scr_link_render(uint32_t now); /* true = sichtbar (verdeckt die Screens) */
-void scr_link_tap(int x, int y);
-bool scr_link_waiting(void); /* sucht, verbindet oder koppelt sichtbar: Display hell lassen */
+void hk_scr_link_create(lv_obj_t *parent);
+bool hk_scr_link_render(uint32_t now); /* true = sichtbar (verdeckt die Screens) */
+void hk_scr_link_tap(int x, int y);
+bool hk_scr_link_waiting(void); /* sucht, verbindet oder koppelt sichtbar: Display hell lassen */
 
 /* scr_overview.c: Favoriten als Symbole (Teil der Raumseite) */
-void scr_overview_create(lv_obj_t *parent);
-void scr_overview_hide(void);
+void hk_scr_overview_create(lv_obj_t *parent);
+void hk_scr_overview_hide(void);
 /** Zeigt die Tafel mit der Auswahl sel; Treffer eines Geräts: hit0 + Nummer in devs */
-void scr_overview_render(const uint16_t *devs, int n, int sel, int hit0, float dt);
-bool scr_overview_warm(void); /* nächste Glas-Kachel vorab rechnen; true = alle fertig */
+void hk_scr_overview_render(const uint16_t *devs, int n, int sel, int hit0, float dt);
+bool hk_scr_overview_warm(void); /* nächste Glas-Kachel vorab rechnen; true = alle fertig */
 
-int scr_overview_panels(int n);
-int scr_overview_panel_size(void);
+int hk_scr_overview_panels(int n);
+int hk_scr_overview_panel_size(void);

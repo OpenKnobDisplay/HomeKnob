@@ -6,6 +6,9 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Screen functions have their own prefix, so HomeKnob and SoKnob fit into one firmware (KnobOS).
+
 ## [0.2.0] – 2026-12-22
 
 ### Added

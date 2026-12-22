@@ -45,7 +45,7 @@ HomeKnob ist eine App auf [KnobCore](https://github.com/OpenKnobDisplay/KnobCore
 | HomeKnob (dieses Repo) | Smarthome-App: Räume, Geräte, Szenen |
 | [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob) | ioBroker-Adapter: Server für die Knobs, Zuordnung der Datenpunkte |
 | [SoKnob](https://github.com/OpenKnobDisplay/SoKnob) | Sonos-App, läuft auch allein |
-| [KnobOS](https://github.com/OpenKnobDisplay/KnobOS) | Firmware mit mehreren Apps und App-Auswahl (geplant) |
+| [KnobOS](https://github.com/OpenKnobDisplay/KnobOS) | Firmware mit mehreren Apps und App-Auswahl |
 
 ## Simulator und Tests
 

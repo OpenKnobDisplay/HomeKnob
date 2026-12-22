@@ -470,14 +470,14 @@ static void mod_sleep(void)
 
 static void mod_wake(void)
 {
-    scr_link_wake();
+    hk_scr_link_wake();
     if (!hk.demo) hk_task_set_active(true);
 }
 
 static bool mod_online(void) { return hk.demo || hk.st.state == HK_LINK_READY; }
 
 /* Suche nach dem Adapter, Verbinden, Koppeln: nicht dimmen, solange man darauf wartet */
-static bool mod_keep_on(void) { return !hk.demo && scr_link_waiting(); }
+static bool mod_keep_on(void) { return !hk.demo && hk_scr_link_waiting(); }
 
 static bool mod_accent_hint(lv_color_t *out)
 {

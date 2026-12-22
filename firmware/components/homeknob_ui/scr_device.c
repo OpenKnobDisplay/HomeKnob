@@ -74,7 +74,7 @@ static void range(int dev, hk_key_t k, float *lo, float *hi, float *step)
     if (*hi <= *lo) *hi = *lo + 1;
 }
 
-void scr_device_create(lv_obj_t *parent)
+void hk_scr_device_create(lv_obj_t *parent)
 {
     s_disc_classic = ui_plain(parent);
     lv_obj_set_size(s_disc_classic, DISC_D, DISC_D);
@@ -127,7 +127,7 @@ void scr_device_create(lv_obj_t *parent)
     s_extra = ui_label(parent, 17, UI_FONT_REGULAR, UI_COL_GREY);
 }
 
-void scr_device_turn(int n, uint32_t dt_ms)
+void hk_scr_device_turn(int n, uint32_t dt_ms)
 {
     int dev = hk.dev;
     if (dev < 0 || dev >= hk.m->ndevices) return;
@@ -158,7 +158,7 @@ void scr_device_turn(int n, uint32_t dt_ms)
     ui_haptic(0);
 }
 
-void scr_device_tap(int x, int y)
+void hk_scr_device_tap(int x, int y)
 {
     int dev = hk.dev;
     if (ui_hit_test(x, y) != HIT_CENTER || dev < 0) return;
@@ -315,7 +315,7 @@ static void disc_place(hk_type_t t)
                          DISC_D, DISC_D, DISC_D / 2, &st, 1);
 }
 
-bool scr_device_warm(void)
+bool hk_scr_device_warm(void)
 {
     if (!ui_glass_on()) return true;
     for (int t = 0; t < NTYPES; t++) {
@@ -328,7 +328,7 @@ bool scr_device_warm(void)
     return true;
 }
 
-void scr_device_render(uint32_t now, float dt, bool shown)
+void hk_scr_device_render(uint32_t now, float dt, bool shown)
 {
     int dev = hk.dev;
     if (!shown || dev < 0 || dev >= hk.m->ndevices) {

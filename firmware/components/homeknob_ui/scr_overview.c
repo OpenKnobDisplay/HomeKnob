@@ -63,7 +63,7 @@ static const ui_glass_t *glass_of(bool big, hk_type_t t)
     return g;
 }
 
-bool scr_overview_warm(void)
+bool hk_scr_overview_warm(void)
 {
     if (!ui_glass_on()) return true;
     for (int i = 0; i < 2 * NTYPES; i++) {
@@ -91,7 +91,7 @@ static int rows_of(int n, int out[3])
     return k;
 }
 
-void scr_overview_create(lv_obj_t *parent)
+void hk_scr_overview_create(lv_obj_t *parent)
 {
     for (int i = 0; i < 2 * NTYPES; i++) ui_glass_create(&s_glass[i / NTYPES][i % NTYPES], parent);
     for (int i = 0; i < TILES; i++) {
@@ -132,7 +132,7 @@ static void tile_size(tile_t *t, const dim_t *d, int cell)
     lv_obj_align(t->state, LV_ALIGN_TOP_MID, 0, d->disc + 7);
 }
 
-void scr_overview_hide(void)
+void hk_scr_overview_hide(void)
 {
     for (int i = 0; i < TILES; i++) ui_vis(s_t[i].box, true);
     ui_vis(s_ring, true);
@@ -140,10 +140,10 @@ void scr_overview_hide(void)
     s_ring_known = false;
 }
 
-int scr_overview_panels(int n) { return n ? (n + TILES - 1) / TILES : 1; }
-int scr_overview_panel_size(void) { return TILES; }
+int hk_scr_overview_panels(int n) { return n ? (n + TILES - 1) / TILES : 1; }
+int hk_scr_overview_panel_size(void) { return TILES; }
 
-void scr_overview_render(const uint16_t *devs, int n, int sel, int hit0, float dt)
+void hk_scr_overview_render(const uint16_t *devs, int n, int sel, int hit0, float dt)
 {
     const bool glass = ui_glass_on();
     const int panel = n ? sel / TILES : 0;

@@ -19,11 +19,11 @@ static lv_obj_t *s_box;
 static ui_header_t s_head;
 static bool s_have;
 
-bool scr_settings_available(void) { return s_have; }
+bool hk_scr_settings_available(void) { return s_have; }
 
-lv_obj_t *scr_settings_obj(void) { return s_box; }
+lv_obj_t *hk_scr_settings_obj(void) { return s_box; }
 
-void scr_settings_create(lv_obj_t *parent)
+void hk_scr_settings_create(lv_obj_t *parent)
 {
     if (ui_apps_running()) return; /* KnobOS: App „Einstellungen“ */
     s_box = ui_plain(parent);
@@ -48,7 +48,7 @@ static const ui_opt_t *shown(int *n)
     return list;
 }
 
-void scr_settings_render(uint32_t now, float dt, bool on)
+void hk_scr_settings_render(uint32_t now, float dt, bool on)
 {
     if (!s_have) return;
     ui_vis(s_box, !on);
@@ -65,7 +65,7 @@ void scr_settings_render(uint32_t now, float dt, bool on)
 
 /* Leerlauf: Seite einmal unsichtbar zeichnen (in ein Bild, das gleich wieder verworfen wird). Danach liegen
  * Schriftzeichen und Glas des Einstellungs-Hintergrunds bereit, der erste Wechsel stockt nicht mehr. */
-bool scr_settings_warm(void)
+bool hk_scr_settings_warm(void)
 {
     static bool done;
     if (!s_have || done) return true;
@@ -74,7 +74,7 @@ bool scr_settings_warm(void)
     hk_type_t tint = hk_glass_tint_type();
     hk_glass_tint(HK_TINT_SETTINGS);
     lv_obj_set_hidden(s_box, false);
-    scr_settings_render(lv_tick_get(), 0, true);
+    hk_scr_settings_render(lv_tick_get(), 0, true);
     lv_obj_update_layout(s_box);
     lv_draw_buf_t *b = ui_snapshot(s_box, LV_COLOR_FORMAT_ARGB8888);
     if (b) lv_draw_buf_destroy(b);
@@ -84,14 +84,14 @@ bool scr_settings_warm(void)
     return true;
 }
 
-void scr_settings_tap(int y)
+void hk_scr_settings_tap(int y)
 {
     int n;
     const ui_opt_t *opts = shown(&n);
     scr_opts_tap("opts:hk", opts, n, y);
 }
 
-void scr_settings_turn(int step)
+void hk_scr_settings_turn(int step)
 {
     int n;
     const ui_opt_t *opts = shown(&n);

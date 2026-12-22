@@ -26,18 +26,18 @@ static bool s_lost_known;
 
 static bool s_waiting;
 
-bool scr_link_waiting(void) { return s_waiting; }
+bool hk_scr_link_waiting(void) { return s_waiting; }
 
-void scr_link_wake(void) { s_lost_known = false; }
+void hk_scr_link_wake(void) { s_lost_known = false; }
 
-void scr_link_render_off(void)
+void hk_scr_link_render_off(void)
 {
     s_waiting = false;
     ui_vis(s_root, true);
     ui_vis(s_badge, true);
 }
 
-void scr_link_create(lv_obj_t *parent)
+void hk_scr_link_create(lv_obj_t *parent)
 {
     s_root = ui_plain(parent);
     lv_obj_set_size(s_root, UI_D, UI_D);
@@ -62,7 +62,7 @@ void scr_link_create(lv_obj_t *parent)
     lv_obj_set_hidden(s_badge, true);
 }
 
-bool scr_link_render(uint32_t now)
+bool hk_scr_link_render(uint32_t now)
 {
     const hk_status_t *st = &hk.st;
     const bool have = hk.npages > 0;
@@ -112,7 +112,7 @@ bool scr_link_render(uint32_t now)
         title = lost >= LOST_MS ? TR("Keine Verbindung") : TR("Verbinde …");
         text = lost >= LOST_MS ? TR("Adapter antwortet nicht") : ""; /* Adresse und Fehler: Einstellungen → Adapter */
     }
-    if (settings && !scr_settings_available()) settings = false; /* KnobOS: über die Gehäusetaste */
+    if (settings && !hk_scr_settings_available()) settings = false; /* KnobOS: über die Gehäusetaste */
     s_waiting = full && (spin || code[0]);
     ui_vis(s_root, !full);
     /* kurze Unterbrechung bei vorhandenem Layout: Hinweis unten */
@@ -148,7 +148,7 @@ bool scr_link_render(uint32_t now)
     return true;
 }
 
-void scr_link_tap(int x, int y)
+void hk_scr_link_tap(int x, int y)
 {
     const int hit = ui_hit_test(x, y);
     if (hit == HIT_RETRY) {
