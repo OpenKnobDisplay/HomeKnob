@@ -47,6 +47,8 @@ fi
 unset KNOBCORE_PATH
 echo "== HomeKnob $VERSION bauen"
 
+# Immer aus den Vorgaben neu erzeugen: Werte einer alten sdkconfig hätten sonst Vorrang (z. B. die Update-Adresse)
+rm -f "$BUILD/sdkconfig"
 idf.py -C "$FW" -B "$BUILD" -D SDKCONFIG="$BUILD/sdkconfig" \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release" build
 
