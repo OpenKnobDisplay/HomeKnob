@@ -6,10 +6,17 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] – 2026-12-22
+
+### Added
+- HomeKnob can be installed from the browser with the [web flasher](https://openknobdisplay.github.io/HomeKnob/).
+
 ### Changed
-- HomeKnob always starts with the overview or favorites instead of the room shown last; in KnobOS also
-  whenever the app is opened.
-- Screen functions have their own prefix, so HomeKnob and SoKnob fit into one firmware (KnobOS).
+- HomeKnob always starts with the overview or favorites instead of the room shown last.
+- HomeKnob is also part of [KnobOS](https://github.com/OpenKnobDisplay/KnobOS), together with SoKnob in one firmware.
+
+### Fixed
+- Wi-Fi starts more reliably: until its driver is up, the user interface leaves more internal memory free.
 
 ## [0.2.0] – 2026-12-22
 
@@ -70,6 +77,7 @@ First release. Needs the ioBroker adapter
 - The page dots stay correct with more than eight rooms.
 - Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
 
-[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OpenKnobDisplay/HomeKnob/releases/tag/v0.1.0

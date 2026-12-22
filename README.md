@@ -4,7 +4,7 @@ Freie Smarthome-Steuerung für den **Waveshare ESP32-P4-Knob-Touch-AMOLED-1.75**
 Drehring, Touch, Akku. Licht dimmen, Rollläden, Heizung, Szenen, Energie und Meldungen – bedient mit dem
 Drehring. Angebunden über den ioBroker-Adapter [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob).
 
-> **Status: frühe Version (0.2.0).** Noch jung: Fehler und Wünsche bitte als Issue melden.
+> **Status: frühe Version.** Noch jung: Fehler und Wünsche bitte als Issue melden.
 
 ## Installieren
 
