@@ -70,6 +70,31 @@ int scr_room_selected(void)
     return s_devs[l->sel];
 }
 
+static int index_of(int dev)
+{
+    s_n = hk_ui_page_devices(hk.page, s_devs, HK_MAX_DEVICES);
+    for (int i = 0; i < s_n; i++) {
+        if (s_devs[i] == dev) return i;
+    }
+    return -1;
+}
+
+int scr_room_neighbor(int dev, int dir)
+{
+    int i = index_of(dev);
+    if (i < 0 || !dir) return -1;
+    for (i += dir; i >= 0 && i < s_n; i += dir) {
+        if (hk.m->devices[s_devs[i]].type != HK_T_SCENE) return s_devs[i];
+    }
+    return -1;
+}
+
+void scr_room_select(int dev)
+{
+    int i = index_of(dev);
+    if (i >= 0) ui_list_jump(list(), i);
+}
+
 void scr_room_create(lv_obj_t *parent)
 {
     s_card_classic = ui_plain(parent);
@@ -142,9 +167,47 @@ static void row_layout(row_t *r, const char *name, const char *st, bool sel)
     lv_label_set_text(r->name, name);
 }
 
-void scr_room_turn(int n)
+/* Senkrecht wischen: höchstens ein Gerät je Geste */
+static ui_list_t *s_held; /* Liste am Finger, NULL = keine */
+static int s_held_sel;    /* Auswahl beim Aufsetzen */
+static bool s_held_end;   /* über das Ende der Liste hinaus gewischt */
+
+void scr_room_drag(int32_t dy, bool take)
 {
     if (!s_n) return;
+    if (!s_held) {
+        s_held = list();
+        s_held_sel = s_held->sel;
+        s_held->held = true;
+        s_held->vel = 0;
+    }
+    const int dir = dy < 0 ? 1 : -1;
+    const bool ok = s_held_sel + dir >= 0 && s_held_sel + dir < s_n;
+    float way = fminf(fabsf((float)dy) / PITCH, 1.0f);
+    if (!ok) way *= 0.25f; /* Ende: folgt nur gedämpft */
+    s_held->pos = (float)s_held_sel + (float)dir * way;
+    const int sel = ok && take ? s_held_sel + dir : s_held_sel;
+    if (sel != s_held->sel) ui_haptic(0);
+    s_held->sel = sel;
+    s_held_end = !ok && take;
+    hk.dirty = true;
+}
+
+bool scr_room_dragging(void) { return s_held != NULL; }
+
+void scr_room_drag_end(void)
+{
+    if (!s_held) return;
+    s_held->held = false;
+    s_held = NULL;
+    if (s_held_end) ui_haptic(1);
+    s_held_end = false;
+    hk.dirty = true;
+}
+
+void scr_room_turn(int n)
+{
+    if (!s_n || s_held) return;
     ui_list_t *l = list();
     int before = l->sel;
     ui_list_move(l, s_n, n);

@@ -14,6 +14,7 @@
  * festgehalten (mit Transparenz, ohne Hintergrund). Danach zeigt die Ebene des Raums schon den Nachbarraum,
  * live und daneben; beide folgen dem Finger in dieselbe Richtung. Beim Loslassen gleitet der neue Raum
  * ganz herein oder alles federt zurück. Die Einstellungen (rechts vom letzten Raum) blättern genauso.
+ * In der Geräteansicht geht es ebenso senkrecht: hoch/runter wechselt zum nächsten bzw. vorigen Gerät.
  */
 #include "hk_priv.h"
 #include "ui_script.h"
@@ -56,14 +57,25 @@ static uint32_t s_slide_t0;
 static int s_dir;                   /* die live gezeigte Seite liegt in dieser Richtung, 0 = keine (Ende) */
 static hk_screen_t s_orig_screen;   /* Seite beim Beginn */
 static int s_orig_page;
+static bool s_vert;                 /* senkrecht: Geräte des Raums (Geräteansicht) statt Seiten */
+static int s_orig_dev;
 static lv_obj_t *s_snap_img;        /* Bild der alten Seite */
 static lv_draw_buf_t *s_snap;
 static uint32_t s_warm_t;
 static bool s_warm_done;
 
+/* Ziehen der Raumliste abbrechen: der Rest der Geste zählt nicht mehr */
+static void room_drag_abort(void)
+{
+    if (!scr_room_dragging()) return;
+    scr_room_drag_end();
+    s_drag.down = false;
+}
+
 void hk_nav_open_device(int dev)
 {
     if (dev < 0 || dev >= hk.m->ndevices) return;
+    room_drag_abort();
     hk.dev = dev;
     hk.screen = HK_SCR_DEVICE;
     s_zoom_to = 1;
@@ -71,9 +83,12 @@ void hk_nav_open_device(int dev)
     hk.dirty = true;
 }
 
+static void slide_abort(void);
+
 void hk_nav_back(void)
 {
     if (hk.screen == HK_SCR_ROOM) return;
+    if (s_vert) slide_abort();
     if (hk.screen == HK_SCR_SETTINGS) hk.page = hk.npages - 1; /* zurück zum letzten Raum */
     hk.screen = HK_SCR_ROOM;
     s_zoom_to = 0;
@@ -85,6 +100,7 @@ int hk_nav_pages(void) { return hk.npages + (scr_settings_available() ? 1 : 0); 
 void hk_nav_open_settings(void)
 {
     if (!scr_settings_available() || hk.screen == HK_SCR_SETTINGS) return;
+    if (s_vert) slide_abort();
     hk.screen = HK_SCR_SETTINGS;
     s_zoom = s_zoom_to = 0;
     ui_haptic(0);
@@ -117,14 +133,28 @@ static void apply(hk_screen_t screen, int page)
     hk.dirty = true;
 }
 
-static lv_obj_t *page_obj(void) { return hk.screen == HK_SCR_SETTINGS ? scr_settings_obj() : s_room; }
+static lv_obj_t *page_obj(void)
+{
+    if (hk.screen == HK_SCR_DEVICE) return s_device;
+    return hk.screen == HK_SCR_SETTINGS ? scr_settings_obj() : s_room;
+}
+
+static void apply_dev(int dev)
+{
+    if (dev < 0 || dev >= hk.m->ndevices) return;
+    hk.dev = dev;
+    hk.dirty = true;
+}
 
 /* Blättern beginnt: sichtbare Seite festhalten */
 static bool slide_begin(void)
 {
     if (s_sl != SL_IDLE) return false;
+    room_drag_abort();
     s_orig_screen = hk.screen;
     s_orig_page = hk.page;
+    s_orig_dev = hk.dev;
+    s_vert = hk.screen == HK_SCR_DEVICE;
     s_dir = 0;
     s_slide = 0;
     s_snap = ui_snapshot(page_obj(), LV_COLOR_FORMAT_ARGB8888);
@@ -139,6 +169,14 @@ static void slide_dir(int dir)
 {
     hk_screen_t ts;
     int tp;
+    if (s_vert) {
+        int nb = scr_room_neighbor(s_orig_dev, dir);
+        if (nb < 0) dir = 0;
+        if (dir == s_dir) return;
+        s_dir = dir;
+        if (s_snap) apply_dev(dir ? nb : s_orig_dev);
+        return;
+    }
     if (!target_of(s_orig_screen, s_orig_page, dir, &ts, &tp)) dir = 0;
     if (dir == s_dir) return;
     s_dir = dir;
@@ -163,9 +201,33 @@ static void slide_release(bool finish)
     hk.dirty = true;
 }
 
+/* Blättern aufräumen, ohne die gezeigte Seite zu ändern */
+static void slide_drop(void)
+{
+    lv_image_set_src(s_snap_img, NULL);
+    if (s_snap) lv_draw_buf_destroy(s_snap);
+    s_snap = NULL;
+    s_sl = SL_IDLE;
+    s_slide = 0;
+    s_dir = 0;
+    s_vert = false;
+    hk.dirty = true;
+}
+
+/* Gerätewechsel abbrechen, auch mit dem Finger am Display: der Rest der Geste zählt nicht mehr */
+static void slide_abort(void)
+{
+    slide_drop();
+    s_drag.down = false;
+}
+
 static void slide_end(void)
 {
-    if (s_sl == SL_FINISH) {
+    if (s_vert) {
+        if (s_sl != SL_FINISH) apply_dev(s_orig_dev);
+        else if (!s_snap) apply_dev(scr_room_neighbor(s_orig_dev, s_dir));
+        scr_room_select(hk.dev); /* zurück im Raum steht die Liste auf dem zuletzt gezeigten Gerät */
+    } else if (s_sl == SL_FINISH) {
         hk_screen_t ts;
         int tp;
         if (!s_snap && s_dir && target_of(s_orig_screen, s_orig_page, s_dir, &ts, &tp)) apply(ts, tp);
@@ -173,13 +235,7 @@ static void slide_end(void)
     } else {
         apply(s_orig_screen, s_orig_page);
     }
-    lv_image_set_src(s_snap_img, NULL);
-    if (s_snap) lv_draw_buf_destroy(s_snap);
-    s_snap = NULL;
-    s_sl = SL_IDLE;
-    s_slide = 0;
-    s_dir = 0;
-    hk.dirty = true;
+    slide_drop();
 }
 
 bool hk_nav_sliding(void) { return s_sl != SL_IDLE; }
@@ -198,8 +254,23 @@ void hk_nav_page(int delta)
     slide_release(true); /* ohne Bild wechselt das sofort */
 }
 
+/* Geräteansicht: nächstes (1) bzw. voriges (-1) Gerät des Raums */
+static void nav_device(int dir)
+{
+    if (s_sl != SL_IDLE || hk.screen != HK_SCR_DEVICE || s_zoom != 1 || scr_wifi_showing()) return;
+    if (scr_room_neighbor(hk.dev, dir) < 0) {
+        ui_haptic(1);
+        return;
+    }
+    if (!slide_begin()) return;
+    slide_dir(dir);
+    slide_release(true);
+}
+
 void hk_nav_layout_changed(void)
 {
+    if (s_vert) slide_abort(); /* Geräte haben neue Nummern */
+    room_drag_abort();
     if (hk.screen == HK_SCR_DEVICE && hk.dev >= hk.m->ndevices) hk_nav_back();
     hk_ui_remember_page();
     hk.dirty = true;
@@ -211,12 +282,19 @@ static void on_release(void)
 {
     if (!s_drag.down) return;
     s_drag.down = false;
+    if (scr_room_dragging()) {
+        ui_wake();
+        scr_room_drag_end();
+        return;
+    }
     if (s_drag.long_done) return;
     int32_t dx = s_drag.last.x - s_drag.p0.x, dy = s_drag.last.y - s_drag.p0.y;
     if (s_sl == SL_DRAG) { /* Blättern: hinein oder zurück (zählt als Bedienung: Dimmen beginnt neu) */
         ui_wake();
-        slide_release(abs(dx) >= SWIPE_MIN);
-        if (!s_dir && abs(dx) >= SWIPE_MIN) ui_haptic(1); /* Ende */
+        const int32_t d = s_vert ? dy : dx;
+        const bool end = !s_dir && abs(d) >= SWIPE_MIN;
+        slide_release(abs(d) >= SWIPE_MIN);
+        if (end) ui_haptic(1); /* Ende */
         return;
     }
     if (dx * dx + dy * dy < TAP_MAX * TAP_MAX) {
@@ -236,7 +314,9 @@ static void on_release(void)
             hk_nav_page(dx < 0 ? 1 : -1);
         }
     } else if (abs(dy) >= SWIPE_MIN && hk.screen == HK_SCR_ROOM) {
-        scr_room_turn(dy < 0 ? 2 : -2); /* Wischen hoch/runter blättert in der Liste */
+        scr_room_turn(dy < 0 ? 1 : -1); /* sehr schnell gewischt: ohne Mitziehen, ein Gerät weiter */
+    } else if (abs(dy) >= SWIPE_MIN) {
+        nav_device(dy < 0 ? 1 : -1); /* sehr schnell gewischt: ohne Mitziehen */
     }
 }
 
@@ -247,10 +327,12 @@ static void input_cb(lv_event_t *e)
     lv_point_t p = {0, 0};
     if (indev) lv_indev_get_point(indev, &p);
     if (code == LV_EVENT_PRESSED) {
+        scr_room_drag_end(); /* letzte Geste nie losgelassen: Liste wieder frei */
         s_drag.down = true, s_drag.moved = false, s_drag.long_done = false, s_drag.axis = 0;
         s_drag.p0 = s_drag.last = p;
         s_drag.t0 = lv_tick_get();
     } else if (code == LV_EVENT_PRESSING) {
+        if (!s_drag.down) return;
         s_drag.last = p;
         int32_t dx = p.x - s_drag.p0.x, dy = p.y - s_drag.p0.y;
         if (!s_drag.axis && dx * dx + dy * dy > TAP_MAX * TAP_MAX) s_drag.axis = abs(dx) > abs(dy) ? 1 : 2;
@@ -259,9 +341,20 @@ static void input_cb(lv_event_t *e)
             s_zoom == 0 && s_zoom_to == 0 && !ui_sleeping() && !scr_wifi_showing() &&
             (hk.screen == HK_SCR_SETTINGS || !scr_link_render(lv_tick_get())))
             if (slide_begin()) ui_wake(); /* Bedienung: gedimmtes Display wird hell */
+        /* Geräteansicht: hoch/runter zum nächsten bzw. vorigen Gerät des Raums */
+        if (s_drag.axis == 2 && s_sl == SL_IDLE && hk.screen == HK_SCR_DEVICE && s_zoom == 1 && s_zoom_to == 1 &&
+            !ui_sleeping() && !scr_wifi_showing() && !scr_link_render(lv_tick_get()))
+            if (slide_begin()) ui_wake();
+        /* Raum: hoch/runter zieht die Liste mit, ein Gerät je Geste */
+        if (s_drag.axis == 2 && s_sl == SL_IDLE && hk.screen == HK_SCR_ROOM && !s_drag.long_done && s_zoom == 0 &&
+            s_zoom_to == 0 && !ui_sleeping() && !scr_wifi_showing() && !scr_link_render(lv_tick_get())) {
+            if (!scr_room_dragging()) ui_wake();
+            scr_room_drag(dy, abs(dy) >= SWIPE_MIN);
+        }
         if (s_sl == SL_DRAG) {
-            slide_dir(dx < 0 ? 1 : -1);
-            s_slide = s_dir ? (float)dx : (float)dx * SLIDE_RUBBER;
+            const float d = (float)(s_vert ? dy : dx);
+            slide_dir(d < 0 ? 1 : -1);
+            s_slide = s_dir ? d : d * SLIDE_RUBBER;
             hk.dirty = true;
         }
     } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
@@ -271,7 +364,7 @@ static void input_cb(lv_event_t *e)
 
 static void check_long(uint32_t now)
 {
-    if (!s_drag.down || s_drag.long_done) return;
+    if (!s_drag.down || s_drag.long_done || s_drag.axis) return; /* gewischt: kein Halten mehr */
     int32_t dx = s_drag.last.x - s_drag.p0.x, dy = s_drag.last.y - s_drag.p0.y;
     if (dx * dx + dy * dy > TAP_MAX * TAP_MAX) return;
     if (lv_tick_diff(now, s_drag.t0) >= LONG_PRESS_MS) {
@@ -295,6 +388,7 @@ void hk_nav_tap(int x, int y)
         scr_link_tap(x, y);
         return;
     }
+    if (s_vert) return; /* gleitet noch: das Ziel steht erst am Ende fest */
     if (hk.screen == HK_SCR_DEVICE) scr_device_tap(x, y);
     else scr_room_tap(x, y);
 }
@@ -307,7 +401,7 @@ void hk_nav_long_press(int x, int y)
 
 void hk_nav_detent(int n, uint32_t dt_ms)
 {
-    if (scr_wifi_showing()) return;
+    if (scr_wifi_showing() || s_vert) return; /* beim Gerätewechsel nichts verstellen */
     if (hk.screen == HK_SCR_DEVICE) scr_device_turn(n, dt_ms);
     else if (hk.screen == HK_SCR_SETTINGS) scr_settings_turn(n);
     else scr_room_turn(n);
@@ -418,7 +512,7 @@ static void step_warm(uint32_t now)
     if (s_warm_done || !ui_glass_on() || s_drag.down || s_sl != SL_IDLE || s_zoom != s_zoom_to) return;
     if (lv_tick_diff(now, s_warm_t) < WARM_EVERY_MS) return;
     s_warm_t = now;
-    if (hk_glass_warm() && scr_room_warm() && scr_settings_warm()) s_warm_done = true;
+    if (hk_glass_warm() && scr_room_warm() && scr_device_warm() && scr_settings_warm()) s_warm_done = true;
 }
 
 void hk_nav_tick(uint32_t now, float dt)
@@ -444,18 +538,18 @@ void hk_nav_tick(uint32_t now, float dt)
     ui_opa(s_device, z);
     ui_style_num(s_room, LV_STYLE_TRANSLATE_Y, (int32_t)(-24 * z), 0);
     /* Blättern: alte Seite als Bild bei s_slide, die live gezeigte daneben */
-    const int32_t live_x = (int32_t)(s_dir && s_snap ? s_slide + s_dir * PAGE_PX : s_slide);
+    const int32_t live_x = /* senkrecht (s_vert): in y */ (int32_t)(s_dir && s_snap ? s_slide + s_dir * PAGE_PX : s_slide);
     ui_style_num(s_room, LV_STYLE_TRANSLATE_X, hk.screen == HK_SCR_ROOM ? live_x : 0, 0);
     if (scr_settings_obj()) ui_style_num(scr_settings_obj(), LV_STYLE_TRANSLATE_X, set ? live_x : 0, 0);
     const bool snap = s_snap && s_sl != SL_IDLE && s_dir;
 
     ui_vis(s_snap_img, !snap);
     if (snap) {
-        lv_obj_set_x(s_snap_img, (int32_t)s_slide);
+        lv_obj_set_pos(s_snap_img, s_vert ? 0 : (int32_t)s_slide, s_vert ? (int32_t)s_slide : 0);
         ui_opa(s_snap_img, 1.0f - fminf(fabsf(s_slide) / PAGE_PX, 1.0f) * 0.7f);
     }
     ui_opa(s_room, 1 - z);
-    ui_style_num(s_device, LV_STYLE_TRANSLATE_Y, (int32_t)(30 * (1 - z)), 0);
+    ui_style_num(s_device, LV_STYLE_TRANSLATE_Y, (int32_t)(30 * (1 - z)) + (s_vert ? live_x : 0), 0);
     if (set) hk_glass_tint(HK_TINT_SETTINGS);
     bool link = !set && scr_link_render(now);
     if (set) scr_link_render_off();

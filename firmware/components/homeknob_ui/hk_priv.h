@@ -116,9 +116,16 @@ void scr_link_render_off(void); /* Einstellungen offen: Ansicht und Hinweis ausb
 void scr_room_create(lv_obj_t *parent);
 void scr_room_render(uint32_t now, float dt, bool shown);
 void scr_room_turn(int n);
+/** Liste folgt dem Finger: dy = Weg in px seit dem Aufsetzen, take = weit genug für das Nachbargerät */
+void scr_room_drag(int32_t dy, bool take);
+bool scr_room_dragging(void);
+void scr_room_drag_end(void); /* losgelassen oder abgebrochen: gleitet auf die Auswahl */
 void scr_room_tap(int x, int y);
 void scr_room_long_press(int x, int y);
 int scr_room_selected(void); /* Gerät unter der Auswahl, -1 = keins */
+/** Nachbar eines Geräts in der Liste des Raums (dir ±1, ohne Szenen: die haben keine Ansicht), -1 = keiner */
+int scr_room_neighbor(int dev, int dir);
+void scr_room_select(int dev); /* Auswahl der Liste ohne Gleiten auf dieses Gerät */
 /** Im Leerlauf: nächste Glaskarte vorab rechnen; true = alle fertig */
 bool scr_room_warm(void);
 
@@ -127,6 +134,7 @@ void scr_device_create(lv_obj_t *parent);
 void scr_device_render(uint32_t now, float dt, bool shown);
 void scr_device_turn(int n, uint32_t dt_ms);
 void scr_device_tap(int x, int y);
+bool scr_device_warm(void); /* Leerlauf: nächste Glasscheibe vorab rechnen; true = alle fertig */
 
 /* scr_link.c: Verbindung, Koppeln (liegt über den Screens, solange nicht verbunden) */
 void scr_link_create(lv_obj_t *parent);

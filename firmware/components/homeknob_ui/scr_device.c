@@ -25,7 +25,8 @@
 #define HIT_CENTER 1
 
 static lv_obj_t *s_arc, *s_dot, *s_disc_classic, *s_icon, *s_value, *s_unit, *s_name, *s_sub, *s_room, *s_extra;
-static ui_glass_t s_disc;
+#define NTYPES (HK_T_UNKNOWN + 1)
+static ui_glass_t s_discs[NTYPES]; /* eine fertige Glasscheibe je Gerätetyp: Wechsel ohne Rechnen */
 static float s_pos = -1, s_vel; /* angezeigter Anteil des Rings (Feder) */
 /* Ist-Zeiger am Ring: Ist-Temperatur bzw. Ist-Stand während einer Fahrt */
 #define PTR_W 5
@@ -83,7 +84,7 @@ void scr_device_create(lv_obj_t *parent)
     lv_obj_set_style_bg_color(s_disc_classic, lv_color_make(20, 20, 23), 0);
     lv_obj_set_style_border_width(s_disc_classic, 1, 0);
     lv_obj_set_style_border_color(s_disc_classic, lv_color_make(46, 46, 52), 0);
-    ui_glass_create(&s_disc, parent);
+    for (int t = 0; t < NTYPES; t++) ui_glass_create(&s_discs[t], parent);
 
     s_arc = lv_arc_create(parent);
     lv_obj_set_size(s_arc, ARC_D, ARC_D);
@@ -292,11 +293,39 @@ static void disc_label(lv_obj_t *l, int32_t cy, int32_t pad)
     ui_marquee_fade(l);
 }
 
+static void discs_hide(int except)
+{
+    for (int t = 0; t < NTYPES; t++) {
+        if (t != except) ui_glass_hide(&s_discs[t]);
+    }
+}
+
+static void disc_place(hk_type_t t)
+{
+    ui_glass_style_t st;
+    ui_glass_style(&st, ui_glass_lv()->sel_dark, hk_type_color(t), ui_glass_lv()->sel_tint);
+    ui_glass_place_frost(&s_discs[t], hk_glass_frost(t), (uint32_t)t + 1, UI_R - DISC_D / 2, UI_R - DISC_D / 2,
+                         DISC_D, DISC_D, DISC_D / 2, &st, 1);
+}
+
+bool scr_device_warm(void)
+{
+    if (!ui_glass_on()) return true;
+    for (int t = 0; t < NTYPES; t++) {
+        if (s_discs[t].px || t == HK_T_SCENE) continue; /* Szenen haben keine Ansicht */
+        disc_place((hk_type_t)t);
+        ui_glass_hide(&s_discs[t]); /* wird gerade gezeigt? dann stellt der nächste Takt sie wieder her */
+        hk.dirty = true;
+        return false;
+    }
+    return true;
+}
+
 void scr_device_render(uint32_t now, float dt, bool shown)
 {
     int dev = hk.dev;
     if (!shown || dev < 0 || dev >= hk.m->ndevices) {
-        ui_glass_hide(&s_disc);
+        discs_hide(-1);
         return;
     }
     hk_device_t *d = &hk.m->devices[dev];
@@ -308,11 +337,10 @@ void scr_device_render(uint32_t now, float dt, bool shown)
 
     /* Mitte: Glasscheibe bzw. dunkle Scheibe */
     if (glass) {
-        ui_glass_style_t st;
-        ui_glass_style(&st, ui_glass_lv()->sel_dark, tc, ui_glass_lv()->sel_tint);
-        ui_glass_place(&s_disc, UI_R - DISC_D / 2, UI_R - DISC_D / 2, DISC_D, DISC_D, DISC_D / 2, &st, 1);
+        disc_place(d->type);
+        discs_hide(d->type);
     } else {
-        ui_glass_hide(&s_disc);
+        discs_hide(-1);
     }
     ui_vis(s_disc_classic, glass);
     ui_hit_add(HIT_CENTER, UI_R, UI_R, DISC_D / 2);
