@@ -6,6 +6,11 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] – 2026-12-22
+
+First release. Needs the ioBroker adapter
+[ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob) 0.0.7 or newer.
+
 ### Added
 - Repository set up (README, license, changelog).
 - Protocol core, WebSocket client and network task; finds the adapter on its own (mDNS).
@@ -30,6 +35,7 @@ All notable changes to HomeKnob are listed here. The format follows
 - Meters: electricity (current power and reading), gas (m³ or kWh) and water (l or m³) with their own icon and
   colour; an energy device no longer needs a solar system.
 - Room list: swiping up or down follows the finger and moves by exactly one device.
+- Release images, web flasher files, license texts and updates over Wi-Fi (Settings → Update).
 
 ### Changed
 - Readable texts: names in the room list are never cut (smaller font, else they scroll when selected); texts
@@ -48,3 +54,6 @@ All notable changes to HomeKnob are listed here. The format follows
 - Room name lower and further from the edge; in the device view the battery icon sits inside the ring.
 - The page dots stay correct with more than eight rooms.
 - Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
+
+[Unreleased]: https://github.com/timo-g/HomeKnob/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/timo-g/HomeKnob/releases/tag/v0.1.0

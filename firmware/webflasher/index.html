@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2026 HomeKnob contributors
+     SPDX-License-Identifier: Apache-2.0
+     Web-Flasher (ESP Web Tools). firmware/tools/release.sh setzt die Version ein und legt die Seite neben
+     manifest.json und die Firmware-Dateien. Web Serial braucht https:// oder http://localhost. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install HomeKnob</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+  <style>
+    :root { color-scheme: dark; --bg: #08080a; --panel: #141417; --text: #f5f5f7; --dim: #96969c; --accent: #ffb347; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, sans-serif; }
+    main { max-width: 560px; margin: 0 auto; padding: 48px 24px; }
+    h1 { font-weight: 400; font-size: 34px; margin: 0 0 4px; letter-spacing: -0.5px; }
+    h1 b { font-weight: 700; }
+    .ver { color: var(--dim); margin: 0 0 32px; }
+    .card { background: var(--panel); border-radius: 20px; padding: 24px; margin-bottom: 20px; }
+    ol { padding-left: 20px; margin: 0; } li { margin: 6px 0; }
+    .dim { color: var(--dim); font-size: 14px; }
+    esp-web-install-button button[slot=activate], .btn {
+      background: var(--accent); color: #000; border: 0; border-radius: 999px; padding: 12px 28px;
+      font: 600 16px system-ui, sans-serif; cursor: pointer; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1><b>Home</b>Knob</h1>
+  <p class="ver">Firmware @VERSION@ · Waveshare ESP32-P4 Knob (AMOLED 1.75")</p>
+
+  <div class="card">
+    <ol>
+      <li>Connect the device to this computer via USB-C (no USB hub).</li>
+      <li>Click “Install” and choose the serial port (USB Single Serial / CH343).</li>
+      <li><b>First installation:</b> confirm “Erase device”. <b>Update:</b> do not erase – Wi-Fi, settings and
+        the pairing are kept.</li>
+      <li>Installing takes about 5 minutes (the installer says 2 minutes; this device needs longer).
+        Keep the page in front and do not unplug the device.</li>
+      <li>After the restart the device guides you through the Wi-Fi setup (scan the QR code with your phone).</li>
+      <li>HomeKnob needs the ioBroker adapter
+        <a href="https://github.com/timo-g/ioBroker.homeknob">ioBroker.homeknob</a>. The device finds it in the
+        network and shows a code for pairing.</li>
+    </ol>
+  </div>
+
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Install</button>
+    <span slot="unsupported">This browser cannot talk to USB devices. Please use Chrome or Edge on a computer.</span>
+    <span slot="not-allowed">This page must be opened via https:// or http://localhost.</span>
+  </esp-web-install-button>
+
+  <p class="dim" style="margin-top:28px">
+    Device not detected: hold the BOOT button, plug in, release, then try again.<br>
+    Without a browser: <code>esptool --chip esp32p4 write-flash 0 homeknob-@VERSION@-full.bin</code>
+    (erases Wi-Fi and settings).<br>
+    Licenses: <a href="licenses/">licenses/</a> · Checksums: <a href="SHA256SUMS">SHA256SUMS</a><br>
+    HomeKnob is an independent hobby project and is not affiliated with Waveshare or ioBroker.
+  </p>
+</main>
+</body>
+</html>

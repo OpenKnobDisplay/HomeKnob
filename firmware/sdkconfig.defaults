@@ -147,6 +147,6 @@ CONFIG_LWIP_DHCP_DOES_NOT_CHECK_OFFERED_IP=y
 # Bild drehen: USB-Anschluss bei 1 Uhr (Einstellung „Ausrichtung“ gilt vorrangig)
 CONFIG_SOKNOB_DISPLAY_ROTATE_180=y
 
-# Updates über WLAN: HomeKnob hat noch keine Releases, deshalb aus (leer = keine Updates über WLAN).
+# Updates über WLAN auch in Entwicklungs-Builds: neuestes Release dieses Repos (wie sdkconfig.release).
 # Eigener Fork: auf die eigenen Releases ändern oder leer lassen (= keine Updates über WLAN).
-CONFIG_SOKNOB_OTA_URL=""
+CONFIG_SOKNOB_OTA_URL="https://github.com/timo-g/HomeKnob/releases/latest/download/"

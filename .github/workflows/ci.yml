@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 HomeKnob contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Prüft den Stand (Start siehe unten):
+#   - Host-Tests (C, ohne Hardware, mit AddressSanitizer)
+#   - Simulator bauen (LVGL + SDL2)
+#   - Firmware für den ESP32-P4 bauen (ESP-IDF im Docker-Container von Espressif)
+# Öffentliche Repositories: kostenlos. Private: zählt gegen die freien Minuten des Accounts.
+# Start: bei Push auf main und bei Pull Requests, wenn sich firmware/ (außer *.md) oder diese Datei ändert;
+# reine Doku-Änderungen lösen keinen Lauf aus. Von Hand: GitHub → Actions → CI → „Run workflow“ oder
+# `gh workflow run ci.yml`. Pull Requests von Erstbeitragenden laufen erst nach Freigabe.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/**", "!firmware/**/*.md", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["firmware/**", "!firmware/**/*.md", ".github/workflows/ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Werkzeuge
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libcurl4-openssl-dev
+      - name: Bauen
+        run: cmake -S firmware/test -B firmware/test/build -G Ninja && cmake --build firmware/test/build
+      - name: Tests
+        run: ctest --test-dir firmware/test/build --output-on-failure
+
+  simulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Werkzeuge
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev libcurl4-openssl-dev
+      - name: Bauen
+        run: cmake -S firmware/sim -B firmware/sim/build -G Ninja && cmake --build firmware/sim/build
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git describe braucht die Tags (Versionsnummer)
+      - name: Platz schaffen
+        # Das ESP-IDF-Image und der Build füllen die Festplatte des Runners („No space left on device“):
+        # vorinstallierte, hier ungenutzte Pakete löschen (~20 GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: ESP-IDF-Build
+        uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5 # v1.2.0
+        with:
+          esp_idf_version: v6.1.1
+          target: esp32p4
+          path: firmware
+          command: idf.py build

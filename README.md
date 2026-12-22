@@ -4,8 +4,19 @@ Freie Smarthome-Steuerung für den **Waveshare ESP32-P4-Knob-Touch-AMOLED-1.75**
 Drehring, Touch, Akku. Licht dimmen, Rollläden, Heizung, Szenen, Energie und Meldungen – bedient mit dem
 Drehring. Angebunden über den ioBroker-Adapter [ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob).
 
-> **Status: in Entwicklung.** Verbinden, Koppeln, Räume und Geräte bedienen laufen auf dem Gerät und im
-> Simulator; noch kein Release.
+> **Status: erste Version (0.1.0).** Noch jung: Fehler und Wünsche bitte als Issue melden.
+
+## Installieren
+
+1. Adapter [ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob) ab 0.0.7 in ioBroker installieren.
+2. Firmware vom neuesten [Release](../../releases) aufspielen: `homeknob-<Version>-full.bin` per USB mit
+   `esptool --chip esp32p4 write-flash 0 homeknob-<Version>-full.bin` (löscht WLAN und Einstellungen).
+3. Das Gerät öffnet einen eigenen Hotspot; über den QR-Code am Display mit dem Handy das WLAN einrichten (nur
+   2,4 GHz). Danach findet es den Adapter und zeigt einen Code zum Koppeln.
+
+Spätere Versionen kommen über WLAN (Einstellungen → Update). Benutzung auf eigene Gefahr, ohne Gewährleistung
+(siehe [LICENSE](LICENSE), Abschnitte 7 und 8); das Aufspielen fremder Firmware kann die Gewährleistung des
+Herstellers berühren.
 
 ## So funktioniert es
 
@@ -51,4 +62,5 @@ Kopien).
 
 ## Lizenz
 
-Apache License 2.0, siehe [LICENSE](LICENSE). Unabhängiges Hobbyprojekt, nicht von Waveshare.
+Apache License 2.0, siehe [LICENSE](LICENSE). Software und Schriften Dritter stehen in
+[firmware/THIRD_PARTY.md](firmware/THIRD_PARTY.md). Unabhängiges Hobbyprojekt, nicht von Waveshare.

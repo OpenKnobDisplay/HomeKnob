@@ -12,6 +12,8 @@
 
 # Bauen (ESP-IDF, CMake)
 build/
+build-release/
+firmware/dist/
 managed_components/
 sdkconfig
 sdkconfig.old
