@@ -6,10 +6,15 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-12-22
+
 ### Added
 - Turning the ring wakes the display, like a tap does. That turn only wakes; before, it moved the selection
   unseen while the display was dark.
 - The overview is endless in both directions: after the last symbol or page comes the first one.
+
+### Changed
+- Updates now come from the project's new address (organisation OpenKnobDisplay). Version 0.1.0 still finds them.
 
 ## [0.1.0] – 2026-12-22
 
@@ -60,5 +65,6 @@ First release. Needs the ioBroker adapter
 - The page dots stay correct with more than eight rooms.
 - Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
 
-[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OpenKnobDisplay/HomeKnob/releases/tag/v0.1.0
