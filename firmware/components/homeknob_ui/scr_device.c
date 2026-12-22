@@ -277,7 +277,7 @@ static void extra_text(int dev, hk_key_t main, char *buf, int cap, uint32_t now)
     char v[16], u[8];
     main_text(dev, k, v, sizeof v, u, sizeof u);
     const char *name = k == HK_K_LOAD ? TR("Verbrauch") : k == HK_K_BATTERY ? TR("Akku")
-                     : k == HK_K_GRID ? TR("Netz") : k == HK_K_HUMIDITY ? TR("Feuchte") : k == HK_K_ENERGY_TOTAL ? TR("Zähler") : "";
+                     : k == HK_K_GRID ? TR("Netz") : k == HK_K_HUMIDITY ? TR("Feuchte") : ""; /* Zählerstand: kWh sagt genug */
     snprintf(buf, (size_t)cap, "%s%s%s%s%s", name, name[0] ? " " : "", v, u[0] ? " " : "", u);
 }
 
