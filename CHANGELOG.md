@@ -9,7 +9,7 @@ All notable changes to HomeKnob are listed here. The format follows
 ## [0.1.0] – 2026-12-22
 
 First release. Needs the ioBroker adapter
-[ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob) 0.0.7 or newer.
+[ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob) 0.0.7 or newer.
 
 ### Added
 - Repository set up (README, license, changelog).
@@ -55,5 +55,5 @@ First release. Needs the ioBroker adapter
 - The page dots stay correct with more than eight rooms.
 - Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
 
-[Unreleased]: https://github.com/timo-g/HomeKnob/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/timo-g/HomeKnob/releases/tag/v0.1.0
+[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/OpenKnobDisplay/HomeKnob/releases/tag/v0.1.0

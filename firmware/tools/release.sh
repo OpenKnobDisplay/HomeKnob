@@ -56,7 +56,7 @@ check 'CONFIG_SOKNOB_WIFI_SSID=""'
 check 'CONFIG_SOKNOB_WIFI_PASSWORD=""'
 check 'CONFIG_HOMEKNOB_WRITE=y'
 check 'CONFIG_HOMEKNOB_SERVER=""'
-check 'CONFIG_SOKNOB_OTA_URL="https://github.com/timo-g/HomeKnob/releases/latest/download/"'
+check 'CONFIG_SOKNOB_OTA_URL="https://github.com/OpenKnobDisplay/HomeKnob/releases/latest/download/"'
 check 'CONFIG_SOKNOB_BENCH=""'
 
 OUT="$FW/dist/$VERSION"

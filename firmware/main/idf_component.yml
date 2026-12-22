@@ -8,6 +8,6 @@ dependencies:
     public: true
   # KnobCore: Board (Display, Touch, Drehring, WLAN, Update …) samt Kern (Oberfläche, Einstellungen, Sprachen)
   timo-g/waveshare_esp32p4_knob:
-    git: https://github.com/timo-g/KnobCore.git
+    git: https://github.com/OpenKnobDisplay/KnobCore.git
     path: boards/waveshare_esp32p4_knob
     version: main

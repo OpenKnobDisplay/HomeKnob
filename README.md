@@ -2,13 +2,13 @@
 
 Freie Smarthome-Steuerung für den **Waveshare ESP32-P4-Knob-Touch-AMOLED-1.75**: rundes 466×466-AMOLED,
 Drehring, Touch, Akku. Licht dimmen, Rollläden, Heizung, Szenen, Energie und Meldungen – bedient mit dem
-Drehring. Angebunden über den ioBroker-Adapter [ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob).
+Drehring. Angebunden über den ioBroker-Adapter [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob).
 
 > **Status: erste Version (0.1.0).** Noch jung: Fehler und Wünsche bitte als Issue melden.
 
 ## Installieren
 
-1. Adapter [ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob) ab 0.0.7 in ioBroker installieren.
+1. Adapter [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob) ab 0.0.7 in ioBroker installieren.
 2. Firmware vom neuesten [Release](../../releases) aufspielen: `homeknob-<Version>-full.bin` per USB mit
    `esptool --chip esp32p4 write-flash 0 homeknob-<Version>-full.bin` (löscht WLAN und Einstellungen).
 3. Das Gerät öffnet einen eigenen Hotspot; über den QR-Code am Display mit dem Handy das WLAN einrichten (nur
@@ -29,23 +29,23 @@ Herstellers berühren.
 - Ist der Adapter nicht erreichbar, zeigt der Knob nach kurzer Zeit „Keine Verbindung“ und versucht es weiter.
 - Rechts neben dem letzten Raum liegen die Einstellungen (Adapter, Neu koppeln, Helligkeit, WLAN, Update …).
   In KnobOS stehen sie in der App „Einstellungen“.
-- Protokoll: [doc/protocol.md im Adapter](https://github.com/timo-g/ioBroker.homeknob/blob/main/doc/protocol.md).
+- Protokoll: [doc/protocol.md im Adapter](https://github.com/OpenKnobDisplay/ioBroker.homeknob/blob/main/doc/protocol.md).
 
-HomeKnob ist eine App auf [KnobCore](https://github.com/timo-g/KnobCore) und läuft auf zwei Arten:
+HomeKnob ist eine App auf [KnobCore](https://github.com/OpenKnobDisplay/KnobCore) und läuft auf zwei Arten:
 
-- **allein** als eigene Firmware (wie [SoKnob](https://github.com/timo-g/SoKnob) für Sonos),
-- **zusammen mit anderen Apps** in [KnobOS](https://github.com/timo-g/KnobOS), umgeschaltet mit der
+- **allein** als eigene Firmware (wie [SoKnob](https://github.com/OpenKnobDisplay/SoKnob) für Sonos),
+- **zusammen mit anderen Apps** in [KnobOS](https://github.com/OpenKnobDisplay/KnobOS), umgeschaltet mit der
   Gehäusetaste wie bei einer Smartwatch (geplant).
 
 ## Bausteine
 
 | Projekt | Rolle |
 |---|---|
-| [KnobCore](https://github.com/timo-g/KnobCore) | Gemeinsamer Kern: Board, Display, Touch, Ring, Akku, WLAN, OTA, Rahmen der Oberfläche |
+| [KnobCore](https://github.com/OpenKnobDisplay/KnobCore) | Gemeinsamer Kern: Board, Display, Touch, Ring, Akku, WLAN, OTA, Rahmen der Oberfläche |
 | HomeKnob (dieses Repo) | Smarthome-App: Räume, Geräte, Szenen |
-| [ioBroker.homeknob](https://github.com/timo-g/ioBroker.homeknob) | ioBroker-Adapter: Server für die Knobs, Zuordnung der Datenpunkte |
-| [SoKnob](https://github.com/timo-g/SoKnob) | Sonos-App, läuft auch allein |
-| [KnobOS](https://github.com/timo-g/KnobOS) | Firmware mit mehreren Apps und App-Auswahl (geplant) |
+| [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob) | ioBroker-Adapter: Server für die Knobs, Zuordnung der Datenpunkte |
+| [SoKnob](https://github.com/OpenKnobDisplay/SoKnob) | Sonos-App, läuft auch allein |
+| [KnobOS](https://github.com/OpenKnobDisplay/KnobOS) | Firmware mit mehreren Apps und App-Auswahl (geplant) |
 
 ## Simulator und Tests
 

@@ -6,7 +6,7 @@
 #
 #   git tag v0.1.0 && git push origin v0.1.0
 #
-# Web-Flasher auf GitHub Pages (https://timo-g.github.io/HomeKnob/): nur wenn Pages eingeschaltet ist und bei
+# Web-Flasher auf GitHub Pages (https://openknobdisplay.github.io/HomeKnob/): nur wenn Pages eingeschaltet ist und bei
 # fertigem Release (Tag ohne „-“). Einmalig einschalten: GitHub → Settings → Pages → Source „GitHub Actions“.
 name: Release
 
