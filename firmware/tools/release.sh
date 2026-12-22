@@ -122,6 +122,9 @@ if grep -qE "type: local|/Users/|/home/" "$FW/dependencies.lock"; then
 fi
 cp "$FW/dependencies.lock" "$OUT/licenses/dependencies.lock"
 
+# Übersicht der Lizenztexte: GitHub Pages zeigt keine Ordnerlisten
+bash "$FW/tools/licenses_index.sh" "$OUT/licenses" HomeKnob
+
 (cd "$OUT" && if command -v sha256sum >/dev/null; then sha256sum ./*.bin; else shasum -a 256 ./*.bin; fi > SHA256SUMS)
 echo "== Fertig: $OUT"
 ls -la "$OUT"
