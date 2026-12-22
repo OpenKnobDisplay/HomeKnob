@@ -24,10 +24,15 @@ static lv_obj_t *s_root, *s_title, *s_code, *s_text, *s_spin, *s_pill, *s_badge;
 static uint32_t s_lost_at; /* seit wann nicht verbunden (0 = verbunden) */
 static bool s_lost_known;
 
+static bool s_waiting;
+
+bool scr_link_waiting(void) { return s_waiting; }
+
 void scr_link_wake(void) { s_lost_known = false; }
 
 void scr_link_render_off(void)
 {
+    s_waiting = false;
     ui_vis(s_root, true);
     ui_vis(s_badge, true);
 }
@@ -108,6 +113,7 @@ bool scr_link_render(uint32_t now)
         text = lost >= LOST_MS ? TR("Adapter antwortet nicht") : ""; /* Adresse und Fehler: Einstellungen → Adapter */
     }
     if (settings && !scr_settings_available()) settings = false; /* KnobOS: über die Gehäusetaste */
+    s_waiting = full && (spin || code[0]);
     ui_vis(s_root, !full);
     /* kurze Unterbrechung bei vorhandenem Layout: Hinweis unten */
     const bool badge = !full && down && have && lost >= QUIET_MS;

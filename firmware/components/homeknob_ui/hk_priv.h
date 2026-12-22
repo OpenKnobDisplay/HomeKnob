@@ -33,6 +33,7 @@ typedef struct {
     hk_screen_t screen;
     int dev;   /* geöffnetes Gerät (Index in m->devices) */
     bool dirty;
+    int fav_grid; /* Einstellung: Favoriten als Übersicht (Symbole) statt als Liste */
 } hk_ui_t;
 
 extern hk_ui_t hk;
@@ -116,6 +117,7 @@ void scr_link_render_off(void); /* Einstellungen offen: Ansicht und Hinweis ausb
 void scr_room_create(lv_obj_t *parent);
 void scr_room_render(uint32_t now, float dt, bool shown);
 void scr_room_turn(int n);
+void scr_room_swipe(int dir); /* hoch/runter gewischt: Liste ein Gerät, Übersicht eine Tafel weiter (dir ±1) */
 /** Liste folgt dem Finger: dy = Weg in px seit dem Aufsetzen, take = weit genug für das Nachbargerät */
 void scr_room_drag(int32_t dy, bool take);
 bool scr_room_dragging(void);
@@ -140,3 +142,12 @@ bool scr_device_warm(void); /* Leerlauf: nächste Glasscheibe vorab rechnen; tru
 void scr_link_create(lv_obj_t *parent);
 bool scr_link_render(uint32_t now); /* true = sichtbar (verdeckt die Screens) */
 void scr_link_tap(int x, int y);
+bool scr_link_waiting(void); /* sucht, verbindet oder koppelt sichtbar: Display hell lassen */
+
+/* scr_overview.c: Favoriten als Symbole (Teil der Raumseite) */
+void scr_overview_create(lv_obj_t *parent);
+void scr_overview_hide(void);
+/** Zeigt die Tafel mit der Auswahl sel; Treffer eines Geräts: hit0 + Nummer in devs */
+void scr_overview_render(const uint16_t *devs, int n, int sel, int hit0, float dt);
+int scr_overview_panels(int n);
+int scr_overview_panel_size(void);

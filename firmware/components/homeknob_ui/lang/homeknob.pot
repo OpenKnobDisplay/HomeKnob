@@ -67,7 +67,7 @@ msgstr ""
 msgid "Fährt zu"
 msgstr ""
 
-#: components/homeknob_ui/hk_app.c
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_overview.c
 msgid "Geschlossen"
 msgstr ""
 
@@ -89,6 +89,10 @@ msgstr ""
 
 #: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_link.c
 msgid "Koppeln"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Liste"
 msgstr ""
 
 #: components/homeknob_ui/scr_device.c
@@ -175,6 +179,10 @@ msgstr ""
 msgid "Wird heller"
 msgstr ""
 
-#: components/homeknob_ui/scr_device.c
+#: components/homeknob_ui/scr_device.c components/homeknob_ui/scr_overview.c
 msgid "Zu"
+msgstr ""
+
+#: components/homeknob_ui/hk_app.c
+msgid "Übersicht"
 msgstr ""

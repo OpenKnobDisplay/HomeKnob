@@ -18,6 +18,7 @@
 
 static const char *s_server;
 static bool s_write, s_demo;
+static int s_favs; /* Demo: so viele Favoriten (0 = die aus DEMO_LAYOUT) */
 
 /* Demo-Haus: erfundene Räume und Geräte (Format wie vom Server, doc/protocol.md im Adapter) */
 static const char DEMO_LAYOUT[] =
@@ -67,6 +68,7 @@ static int app_arg(int argc, char **argv, int i)
     if (!strcmp(a, "--server") && i + 1 < argc) return s_server = argv[i + 1], 2;
     if (!strcmp(a, "--hk-write")) return s_write = true, 1;
     if (!strcmp(a, "--hk-demo")) return s_demo = true, 1;
+    if (!strcmp(a, "--hk-favs") && i + 1 < argc) return s_favs = atoi(argv[i + 1]), 2;
     return 0;
 }
 
@@ -75,7 +77,8 @@ static void app_usage(void)
     puts("HomeKnob: Verbindung zum Server (ioBroker-Adapter homeknob).\n"
          "  --server HOST[:PORT]           Server (Standard: Einstellung hk_server, Port 8099)\n"
          "  --hk-write                     Befehle wirklich senden (sonst nur lesen)\n"
-         "  --hk-demo                      erfundenes Haus ohne Server (Bildschirmfotos)");
+         "  --hk-demo                      erfundenes Haus ohne Server (Bildschirmfotos)\n"
+         "  --hk-favs N                    Demo: die ersten N Geräte (höchstens 13) als Favoriten");
 }
 
 static void app_start(const char *dir)
@@ -83,6 +86,17 @@ static void app_start(const char *dir)
     (void)dir;
     if (s_demo) {
         printf("HomeKnob: Demo-Haus, kein Server\n");
+        const char *fav = strstr(DEMO_LAYOUT, "\"favorites\":["), *rest = strstr(DEMO_LAYOUT, "\"devices\"");
+        if (s_favs > 0 && fav && rest) {
+            static char layout[sizeof DEMO_LAYOUT + 128];
+            size_t k = (size_t)(fav - DEMO_LAYOUT) + strlen("\"favorites\":[");
+            memcpy(layout, DEMO_LAYOUT, k);
+            for (int i = 1; i <= s_favs && i <= 13; i++)
+                k += (size_t)snprintf(layout + k, sizeof layout - k, "%s\"d%d\"", i > 1 ? "," : "", i);
+            snprintf(layout + k, sizeof layout - k, "],%s", rest);
+            hk_app_demo(layout, DEMO_SNAP);
+            return;
+        }
         hk_app_demo(DEMO_LAYOUT, DEMO_SNAP);
         return;
     }

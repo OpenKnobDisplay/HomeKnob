@@ -8,6 +8,7 @@
  * nur einmal je Tönung gerechnet und nicht bei jedem Bild. Drehen wählt, Tippen auf die Karte öffnet das
  * Gerät (Szene: auslösen), Tippen auf eine Nachbarzeile wählt sie, langes Drücken schaltet direkt.
  * Wischen links/rechts wechselt den Raum (kleine Pfeile am Rand zeigen, wohin es geht).
+ * Die Favoriten zeigt je nach Einstellung scr_overview.c als Symbole; Auswahl und Kopfzeile bleiben hier.
  *
  * Farbwechsel: Je Gerätetyp gibt es eine eigene, einmal gerechnete Glaskarte (im Leerlauf vorab), es wird nur
  * umgeschaltet. Der Hintergrund folgt dem gewählten Typ erst, wenn die Auswahl kurz ruht: Beim Durchdrehen
@@ -30,6 +31,7 @@
 #define STATE_W 150 /* höchstens; sonst so breit wie der Text */
 #define HIT_CARD 1
 #define HIT_ROW 10   /* + Abstand zur Mitte + 3 */
+#define HIT_TILE 100 /* Übersicht: + Nummer des Geräts */
 #define HEAD_DY 22   /* Kopfzeile tiefer als im Kern: oben ist der Kreis zu eng */
 #define TINT_REST_MS 260 /* so lange muss die Auswahl ruhen, bis der Hintergrund die Farbe wechselt */
 #define NTYPES (HK_T_UNKNOWN + 1)
@@ -61,6 +63,11 @@ static ui_list_t *list(void)
 {
     snprintf(s_key, sizeof s_key, "hk:room:%d", hk.page);
     return ui_list(s_key, s_n);
+}
+
+static bool overview(void)
+{
+    return hk.fav_grid && hk.page >= 0 && hk.page < hk.npages && hk.page_room[hk.page] == HK_PAGE_FAV;
 }
 
 int scr_room_selected(void)
@@ -125,6 +132,7 @@ void scr_room_create(lv_obj_t *parent)
         lv_obj_set_style_text_align(r->state, LV_TEXT_ALIGN_RIGHT, 0);
         lv_obj_align(r->state, LV_ALIGN_RIGHT_MID, -8, 0);
     }
+    scr_overview_create(parent);
     s_head.dy = HEAD_DY;
     ui_header_create(&s_head, parent);
     for (int i = 0; i < 2; i++) { /* Hinweis: hier lässt sich zum Nachbarraum wischen */
@@ -174,7 +182,7 @@ static bool s_held_end;   /* über das Ende der Liste hinaus gewischt */
 
 void scr_room_drag(int32_t dy, bool take)
 {
-    if (!s_n) return;
+    if (!s_n || overview()) return;
     if (!s_held) {
         s_held = list();
         s_held_sel = s_held->sel;
@@ -215,6 +223,23 @@ void scr_room_turn(int n)
     hk.dirty = true;
 }
 
+void scr_room_swipe(int dir)
+{
+    if (!overview()) {
+        scr_room_turn(dir);
+        return;
+    }
+    const int size = scr_overview_panel_size();
+    const int p = s_n ? list()->sel / size + dir : -1;
+    if (p < 0 || p >= scr_overview_panels(s_n)) {
+        ui_haptic(1); /* keine weitere Tafel */
+        return;
+    }
+    ui_list_jump(list(), p * size);
+    ui_haptic(0);
+    hk.dirty = true;
+}
+
 /* Schnelle Aktion: Licht/Schalter umschalten, Szene auslösen */
 static bool quick(int dev)
 {
@@ -241,6 +266,12 @@ void scr_room_tap(int x, int y)
         if (dev < 0) return;
         if (hk.m->devices[dev].type == HK_T_SCENE) quick(dev);
         else hk_nav_open_device(dev);
+    } else if (hit >= HIT_TILE) {
+        if (hit - HIT_TILE >= s_n) return;
+        int dev = s_devs[hit - HIT_TILE];
+        ui_list_jump(list(), hit - HIT_TILE);
+        if (hk.m->devices[dev].type == HK_T_SCENE) quick(dev);
+        else hk_nav_open_device(dev);
     } else if (hit >= HIT_ROW) {
         scr_room_turn(hit - HIT_ROW - 3);
     }
@@ -248,7 +279,12 @@ void scr_room_tap(int x, int y)
 
 void scr_room_long_press(int x, int y)
 {
-    (void)x, (void)y;
+    if (overview()) { /* gemeint ist das Symbol unter dem Finger */
+        int hit = ui_hit_test(x, y);
+        if (hit < HIT_TILE || hit - HIT_TILE >= s_n) return;
+        ui_list_jump(list(), hit - HIT_TILE);
+        hk.dirty = true;
+    }
     int dev = scr_room_selected();
     if (dev >= 0 && !quick(dev)) ui_haptic(1);
 }
@@ -288,12 +324,12 @@ bool scr_room_warm(void)
 
 void scr_room_render(uint32_t now, float dt, bool shown)
 {
-    (void)dt;
     if (!shown || hk.screen != HK_SCR_ROOM || hk_nav_sliding()) {
         ui_vis(s_chev[0], true);
         ui_vis(s_chev[1], true);
     }
     if (!shown) {
+        scr_overview_hide();
         cards_hide(-1);
         s_card_shown = -1;
         return;
@@ -301,8 +337,10 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     s_n = hk_ui_page_devices(hk.page, s_devs, HK_MAX_DEVICES);
     ui_list_t *l = list();
     const bool glass = ui_glass_on();
+    const bool grid = overview();
     const int sel_dev = s_n ? s_devs[l->sel] : -1;
-    const hk_type_t sel_type = sel_dev >= 0 ? hk.m->devices[sel_dev].type : HK_T_UNKNOWN;
+    /* Übersicht: viele Farben auf einmal, der Hintergrund bleibt dort neutral */
+    const hk_type_t sel_type = sel_dev >= 0 && !grid ? hk.m->devices[sel_dev].type : HK_T_UNKNOWN;
     if (sel_type != s_want) {
         s_want = sel_type;
         s_want_t = now;
@@ -312,8 +350,13 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     /* Kopfzeile: Raumname, darunter Anzahl aktiver Geräte */
     int active = 0;
     for (int i = 0; i < s_n; i++) active += hk_ui_dev_active(s_devs[i]);
-    char sub[48];
-    if (active) snprintf(sub, sizeof sub, TR("%d aktiv"), active);
+    char sub[72]; /* Tafel „1/2 · “ und Name */
+    const int panels = grid ? scr_overview_panels(s_n) : 1;
+    if (grid && sel_dev >= 0 && panels > 1) /* Auswahl benennen, dazu die Tafel */
+        snprintf(sub, sizeof sub, "%d/%d · %.36s", l->sel / scr_overview_panel_size() + 1, panels,
+                 hk.m->devices[sel_dev].name);
+    else if (grid && sel_dev >= 0) snprintf(sub, sizeof sub, "%.44s", hk.m->devices[sel_dev].name);
+    else if (active) snprintf(sub, sizeof sub, TR("%d aktiv"), active);
     else snprintf(sub, sizeof sub, "%s", s_n ? TR("Alles aus") : "");
     const int pages = hk_nav_pages();
     ui_header_set(&s_head, hk_ui_page_title(hk.page), sub, pages, hk.page);
@@ -323,6 +366,17 @@ void scr_room_render(uint32_t now, float dt, bool shown)
     }
     ui_opa(s_chev[0], 0.35f);
     ui_opa(s_chev[1], 0.35f);
+
+    if (grid) {
+        cards_hide(-1);
+        s_card_shown = -1;
+        ui_vis(s_card_classic, true);
+        for (int i = 0; i < ROWS; i++) ui_vis(s_rows[i].box, true);
+        ui_vis(s_empty, true); /* ohne Favoriten gibt es die Seite nicht */
+        scr_overview_render(s_devs, s_n, l->sel, HIT_TILE, dt);
+        return;
+    }
+    scr_overview_hide();
 
     /* Karte in der Mitte: die fertige des Typs zeigen, die anderen verbergen */
     if (s_n && glass) {

@@ -314,7 +314,7 @@ static void on_release(void)
             hk_nav_page(dx < 0 ? 1 : -1);
         }
     } else if (abs(dy) >= SWIPE_MIN && hk.screen == HK_SCR_ROOM) {
-        scr_room_turn(dy < 0 ? 1 : -1); /* sehr schnell gewischt: ohne Mitziehen, ein Gerät weiter */
+        scr_room_swipe(dy < 0 ? 1 : -1); /* Übersicht, oder sehr schnell gewischt (ohne Mitziehen) */
     } else if (abs(dy) >= SWIPE_MIN) {
         nav_device(dy < 0 ? 1 : -1); /* sehr schnell gewischt: ohne Mitziehen */
     }

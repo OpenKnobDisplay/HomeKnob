@@ -67,7 +67,7 @@ msgstr "Opening"
 msgid "Fährt zu"
 msgstr "Closing"
 
-#: components/homeknob_ui/hk_app.c
+#: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_overview.c
 msgid "Geschlossen"
 msgstr "Closed"
 
@@ -90,6 +90,10 @@ msgstr "No connection"
 #: components/homeknob_ui/hk_app.c components/homeknob_ui/scr_link.c
 msgid "Koppeln"
 msgstr "Pairing"
+
+#: components/homeknob_ui/hk_app.c
+msgid "Liste"
+msgstr "List"
 
 #: components/homeknob_ui/scr_device.c
 msgid "Los"
@@ -175,9 +179,13 @@ msgstr "Dimming down"
 msgid "Wird heller"
 msgstr "Dimming up"
 
-#: components/homeknob_ui/scr_device.c
+#: components/homeknob_ui/scr_device.c components/homeknob_ui/scr_overview.c
 msgid "Zu"
 msgstr "Closed"
+
+#: components/homeknob_ui/hk_app.c
+msgid "Übersicht"
+msgstr "Overview"
 
 #~ msgid "Der Adapter antwortet nicht. Läuft ioBroker mit der Instanz homeknob?"
 #~ msgstr "The adapter does not answer. Is ioBroker running with the instance homeknob?"

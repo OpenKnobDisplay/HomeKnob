@@ -40,6 +40,7 @@ static bool parse(const char *key, char *val)
     else if (!strcmp(key, "hk_key")) snprintf(s_cfg.key, sizeof s_cfg.key, "%s", val);
     else if (!strcmp(key, "hk_key_server")) snprintf(s_cfg.key_server, sizeof s_cfg.key_server, "%s", val);
     else if (!strcmp(key, "hk_page")) snprintf(s_cfg.page, sizeof s_cfg.page, "%s", val);
+    else if (!strcmp(key, "hk_fav_grid")) hk.fav_grid = atoi(val) != 0;
     else return false;
     return true;
 }
@@ -50,6 +51,7 @@ static void build(ui_settings_buf_t *b)
     ui_settings_put(b, "hk_key=%s\n", s_cfg.key);
     ui_settings_put(b, "hk_key_server=%s\n", s_cfg.key_server);
     ui_settings_put(b, "hk_page=%s\n", s_cfg.page);
+    ui_settings_put(b, "hk_fav_grid=%d\n", hk.fav_grid);
 }
 
 static const ui_settings_section_t SECTION = {NULL, 0, parse, build};
@@ -138,7 +140,7 @@ int hk_ui_page_devices(int page, uint16_t *out, int max)
 const char *hk_ui_page_title(int page)
 {
     if (page < 0 || page >= hk.npages) return "";
-    return hk.page_room[page] == HK_PAGE_FAV ? TR("Favoriten") : hk.m->rooms[hk.page_room[page]].name;
+    return hk.page_room[page] == HK_PAGE_FAV ? (hk.fav_grid ? TR("Übersicht") : TR("Favoriten")) : hk.m->rooms[hk.page_room[page]].name;
 }
 
 static hk_prop_t *prop(int dev, hk_key_t key)
@@ -427,6 +429,9 @@ static void mod_wake(void)
 
 static bool mod_online(void) { return hk.demo || hk.st.state == HK_LINK_READY; }
 
+/* Suche nach dem Adapter, Verbinden, Koppeln: nicht dimmen, solange man darauf wartet */
+static bool mod_keep_on(void) { return !hk.demo && scr_link_waiting(); }
+
 static bool mod_accent_hint(lv_color_t *out)
 {
     hk_type_t t = hk_glass_tint_type();
@@ -500,10 +505,15 @@ static void forget_key(void)
     ui_toast(TR("Neu koppeln …"));
 }
 
+static const int FAV_V[] = {0, 1};
+static const char *const FAV_L[] = {N_("Liste"), N_("Übersicht")};
+
 static const ui_opt_t OPTS[] = {
     {.id = 400, .label = N_("Adapter"), .kind = OPT_INFO, .hint = server_hint, .text = server_text},
     {.id = 401, .label = N_("Neu koppeln"), .kind = OPT_ACTION, .tap = forget_key, .text = knob_text,
      .hint = pair_hint},
+    {.id = 402, .label = N_("Favoriten"), .kind = OPT_CHOICE, .step = 1, .values = FAV_V, .labels = FAV_L,
+     .n_values = 2, .val = &hk.fav_grid},
 };
 
 const ui_opt_t *hk_app_opts(int *n)
@@ -530,6 +540,7 @@ static const ui_module_t MODULE = {
     .home = hk_nav_home,
     .at_home = hk_nav_at_home,
     .online = mod_online,
+    .keep_on = mod_keep_on,
     .accent_hint = mod_accent_hint,
     .accent_changed = mod_accent_changed,
     .show = mod_show,
