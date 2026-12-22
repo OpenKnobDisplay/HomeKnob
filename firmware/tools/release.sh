@@ -115,7 +115,11 @@ for d in "$FW"/managed_components/*/; do
     [[ -n "$lic" ]] && cp "$lic" "$OUT/licenses/$(basename "$d")-$(basename "$lic")"
 done
 cp "$IDF_PATH/LICENSE" "$OUT/licenses/esp-idf-LICENSE"
-# Genaue Stände aller Komponenten dieses Builds (der Lock liegt nicht im Repo)
+# Genaue Stände aller Komponenten dieses Builds. Der Bau darf den eingecheckten Lock nicht verändert haben
+if ! git -C "$ROOT" diff --quiet -- firmware/dependencies.lock; then
+    echo "Release-Prüfung fehlgeschlagen: dependencies.lock passt nicht zum Bau (idf.py update-dependencies, committen)" >&2
+    exit 1
+fi
 if grep -qE "type: local|/Users/|/home/" "$FW/dependencies.lock"; then
     echo "Release-Prüfung fehlgeschlagen: lokale Komponente in dependencies.lock" >&2
     exit 1
