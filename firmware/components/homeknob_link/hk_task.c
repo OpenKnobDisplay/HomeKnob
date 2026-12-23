@@ -16,6 +16,7 @@
 
 #include "hk_mdns.h"
 #include "hk_ws.h"
+#include "sk_netwait.h"
 
 #include <errno.h>
 #include <time.h>
@@ -53,6 +54,7 @@ static int s_qhead, s_qlen;
 static hk_status_t s_status;  /* veröffentlicht */
 static hk_model_t *s_pub;     /* veröffentlichtes Modell */
 static bool s_active = true, s_online = true, s_retry, s_forget, s_reconfig;
+static sk_netwait_t s_wait; /* nach dem Wecken: Befehle sammeln, bis der Server sie annimmt */
 static char s_host[64];
 static int s_port;
 static char s_found[48]; /* per mDNS gefunden (nur im Task, gespiegelt in s_status) */
@@ -94,9 +96,44 @@ static void copy(char *dst, size_t cap, const char *src)
     dst[n] = 0;
 }
 
+/* Beim Warten kommen viele Rasten zusammen: Vom selben Wert zählt nur der letzte Befehl. Er rückt ans Ende,
+ * damit die Reihenfolge zu anderen Werten stimmt (erst aus, dann heller). s_lock gehalten. */
+static void drop_older(const cmd_t *c)
+{
+    int kept = 0;
+    for (int i = 0; i < s_qlen; i++) {
+        const cmd_t *o = &s_queue[(s_qhead + i) % QUEUE_LEN];
+        if (o->type == C_SET && o->key == c->key && !strcmp(o->a, c->a)) continue;
+        if (kept != i) s_queue[(s_qhead + kept) % QUEUE_LEN] = *o;
+        kept++;
+    }
+    s_qlen = kept;
+}
+
+/* Warten nach dem Wecken weiterschalten (s_lock gehalten); true = Befehle weiter sammeln */
+static bool wait_step(bool up)
+{
+    sk_netwait_state_t w = sk_netwait_poll(&s_wait, hk_now_ms(), up);
+    if (w == SK_NETWAIT_WAITING) return true;
+    if (w == SK_NETWAIT_IDLE) return false;
+    if (w == SK_NETWAIT_FAILED) {
+        int kept = 0;
+        for (int i = 0; i < s_qlen; i++) { /* nur watch bleibt */
+            const cmd_t *o = &s_queue[(s_qhead + i) % QUEUE_LEN];
+            if (o->type == C_WATCH) s_queue[(s_qhead + kept++) % QUEUE_LEN] = *o;
+            else if (o->type == C_SET) s_status.unsent_seq++;
+        }
+        s_qlen = kept;
+    }
+    s_status.waiting = false;
+    s_status.seq++;
+    return false;
+}
+
 static bool push(const cmd_t *c)
 {
     pthread_mutex_lock(&s_lock);
+    if (c->type == C_SET) drop_older(c);
     bool ok = s_qlen < QUEUE_LEN;
     if (ok) {
         s_queue[(s_qhead + s_qlen) % QUEUE_LEN] = *c;
@@ -173,7 +210,8 @@ static bool drain(void)
             pthread_mutex_unlock(&s_lock);
             return false;
         }
-        if (!s_qlen) {
+        /* nach dem Wecken erst senden, wenn alle Werte da sind: snap löschte sonst die eigenen wieder */
+        if (wait_step(s_link.state == HK_LINK_READY && s_link.synced) || !s_qlen) {
             pthread_mutex_unlock(&s_lock);
             return true;
         }
@@ -206,11 +244,16 @@ static void *task(void *arg)
         int port = s_port;
         bool retry = s_retry, forget = s_forget;
         s_retry = s_forget = s_reconfig = false;
-        /* Befehle aus der Zeit ohne Verbindung verfallen; nur watch wird gemerkt (beim Verbinden gesendet) */
-        for (; s_qlen; s_qhead = (s_qhead + 1) % QUEUE_LEN, s_qlen--) {
-            const cmd_t *c = &s_queue[s_qhead];
+        /* Befehle aus der Zeit ohne Verbindung verfallen, außer kurz nach dem Wecken; watch wird gemerkt
+         * (beim Verbinden gesendet) */
+        const bool keep = wait_step(false);
+        int kept = 0;
+        for (int i = 0; i < s_qlen; i++) {
+            const cmd_t *c = &s_queue[(s_qhead + i) % QUEUE_LEN];
             if (c->type == C_WATCH) hk_link_watch(&s_link, c->a[0] ? c->a : NULL, c->flag);
+            else if (keep && c->type == C_SET) s_queue[(s_qhead + kept++) % QUEUE_LEN] = *c;
         }
+        s_qlen = kept;
         pthread_mutex_unlock(&s_lock);
 
         if (forget) {
@@ -403,7 +446,22 @@ static void set_flag(bool *flag, bool on)
     pthread_mutex_unlock(&s_lock);
 }
 
-void hk_task_set_active(bool on) { set_flag(&s_active, on); }
+void hk_task_set_active(bool on)
+{
+    pthread_mutex_lock(&s_lock);
+    if (on && !s_active && s_pub && s_pub->complete) { /* geweckt, und es gibt einen Stand zu zeigen */
+        sk_netwait_start(&s_wait, hk_now_ms());
+        s_status.waiting = true;
+        s_status.seq++;
+    } else if (!on) {
+        sk_netwait_cancel(&s_wait);
+        s_status.waiting = false;
+        s_status.seq++;
+    }
+    pthread_mutex_unlock(&s_lock);
+    set_flag(&s_active, on);
+}
+
 void hk_task_set_online(bool on) { set_flag(&s_online, on); }
 
 void hk_task_retry(void)
@@ -453,6 +511,7 @@ bool hk_task_event(const char *name, const char *val)
 bool hk_task_status(hk_status_t *out, uint32_t last_seq)
 {
     pthread_mutex_lock(&s_lock);
+    wait_step(false); /* auch pünktlich ablaufen, wenn der Task gerade in einem Verbindungsversuch steckt */
     bool changed = s_status.seq != last_seq;
     if (changed) *out = s_status;
     pthread_mutex_unlock(&s_lock);

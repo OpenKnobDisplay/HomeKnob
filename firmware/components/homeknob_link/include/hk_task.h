@@ -31,6 +31,8 @@ typedef struct {
     uint32_t model_seq;    /* ändert sich, wenn Layout oder Werte sich ändern */
     uint32_t layout_seq;   /* ändert sich nur mit dem Layout */
     uint32_t show_seq;     /* Server bittet, show_room/show_dev zu zeigen */
+    uint32_t unsent_seq;   /* Befehle nach dem Wecken mangels Verbindung verfallen */
+    bool waiting;          /* geweckt, Verbindung kommt gleich: Befehle warten (sk_netwait.h) */
     uint32_t refused_seq;  /* ein Befehl wurde abgelehnt (refused) */
     hk_link_state_t state;
     bool connecting;       /* gerade beim Verbinden */

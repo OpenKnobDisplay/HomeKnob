@@ -194,6 +194,25 @@ TEST(meldung_ueberschreibt_die_letzte_raste_nicht)
     free(ui);
 }
 
+/* Nach dem Wecken fehlt die Verbindung: eigene Werte bleiben stehen, bis der Befehl hinausging oder verfällt */
+TEST(haelt_eigene_werte_bis_zur_verbindung)
+{
+    hk_model_clear(M);
+    apply(LAYOUT, true, true, 0);
+    apply(SNAP, false, true, 0);
+    hk_prop_t *b = hk_device_prop(&M->devices[0], HK_K_BRIGHTNESS);
+    hk_value_t old = *hk_prop_value(b, 1000), v = hk_val_num(65);
+    CHECK(hk_prop_set_own(b, &v, 1000));
+    uint32_t t = 1000;
+    for (; t < 60000; t += 100) hk_model_keep_own(M, t);
+    CHECK(!hk_prop_expire(b, t));
+    CHECK(hk_prop_value(b, t)->num == 65);
+    hk_model_drop_own(M);
+    CHECK(hk_prop_value(b, t)->num == old.num);
+    hk_model_keep_own(M, t); /* Verworfenes kommt nicht zurück */
+    CHECK(hk_prop_value(b, t)->num == old.num);
+}
+
 /* Laufzeit vom Server: travel in Sekunden */
 TEST(liest_laufzeit)
 {
@@ -258,6 +277,7 @@ int main(void)
     RUN(haelt_ziel_waehrend_der_fahrt);
     RUN(schneller_dimmer_verschiebt_das_ziel_nicht);
     RUN(meldung_ueberschreibt_die_letzte_raste_nicht);
+    RUN(haelt_eigene_werte_bis_zur_verbindung);
     RUN(liest_laufzeit);
     RUN(rundet_auf_schritte);
     RUN(kuerzt_namen_an_zeichengrenzen);

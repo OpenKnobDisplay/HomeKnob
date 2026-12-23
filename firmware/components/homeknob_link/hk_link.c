@@ -61,6 +61,7 @@ void hk_link_open(hk_link_t *l, uint32_t now)
     if (l->lang[0]) hk_jw_key(&w, "lang"), hk_jw_str(&w, l->lang);
     hk_jw_end_obj(&w);
     l->state = HK_LINK_HELLO;
+    l->synced = false;
     l->last_rx = l->last_ping = now;
     l->ping_out = false;
     memset(l->slots, 0, sizeof l->slots);
@@ -296,6 +297,7 @@ int hk_link_receive(hk_link_t *l, const char *text, size_t len, uint32_t now)
         if (in) {
             hk_model_forget_values(l->model);
             hk_model_apply_values(l->model, hk_jget(msg, "vals"), true, now);
+            l->synced = true;
             ev = HK_EV_VALUES;
         }
     } else if (strcmp(t, "upd") == 0) {

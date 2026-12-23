@@ -291,6 +291,16 @@ float hk_prop_clamp(const hk_prop_t *p, float x)
     return x;
 }
 
+/* Haltezeit des eigenen Werts ab now */
+static void start_hold(hk_prop_t *p, uint32_t now)
+{
+    uint32_t hold = HK_HOLD_MS;
+    if (p->travel_ms && p->own.kind == HK_V_NUM && p->travel_ms + HK_TRAVEL_RESERVE_MS > hold)
+        hold = p->travel_ms + HK_TRAVEL_RESERVE_MS;
+    p->hold_until = now + hold;
+    if (!p->hold_until) p->hold_until = 1; /* 0 heißt „nicht gehalten“ */
+}
+
 bool hk_prop_set_own(hk_prop_t *p, const hk_value_t *v, uint32_t now)
 {
     if (!p->w) return false;
@@ -309,15 +319,28 @@ bool hk_prop_set_own(hk_prop_t *p, const hk_value_t *v, uint32_t now)
     p->moved = false;
     p->settle_until = 0;
     p->set_at = now;
-    uint32_t hold = HK_HOLD_MS;
-    if (p->travel_ms && nv.kind == HK_V_NUM && p->travel_ms + HK_TRAVEL_RESERVE_MS > hold)
-        hold = p->travel_ms + HK_TRAVEL_RESERVE_MS;
-    p->hold_until = now + hold;
-    if (!p->hold_until) p->hold_until = 1; /* 0 heißt „nicht gehalten“ */
+    start_hold(p, now);
     return true;
 }
 
 void hk_prop_drop_own(hk_prop_t *p) { p->hold_until = 0; }
+
+void hk_model_keep_own(hk_model_t *m, uint32_t now)
+{
+    for (int i = 0; i < m->ndevices; i++) {
+        for (int k = 0; k < m->devices[i].nprops; k++) {
+            hk_prop_t *p = &m->devices[i].props[k];
+            if (held(p, now)) start_hold(p, now);
+        }
+    }
+}
+
+void hk_model_drop_own(hk_model_t *m)
+{
+    for (int i = 0; i < m->ndevices; i++) {
+        for (int k = 0; k < m->devices[i].nprops; k++) hk_prop_drop_own(&m->devices[i].props[k]);
+    }
+}
 
 bool hk_prop_travelling(const hk_prop_t *p, uint32_t now)
 {

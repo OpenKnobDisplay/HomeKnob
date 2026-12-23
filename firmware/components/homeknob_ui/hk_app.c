@@ -380,6 +380,10 @@ static void mod_poll(uint32_t now, float dt)
             }
             if (hk.st.show_wake) ui_wake();
         }
+        if (hk.st.unsent_seq != prev.unsent_seq && prev.seq) {
+            hk_model_drop_own(hk.m); /* Anzeige springt auf den letzten Serverwert zurück */
+            ui_toast_unsent();
+        }
         if (hk.st.refused_seq != prev.refused_seq && prev.seq) {
             ui_toast(!strcmp(hk.st.refused, "readonly") ? TR("Nur lesen") : TR("Befehl abgelehnt"));
         }
@@ -450,6 +454,7 @@ static void mod_tick(uint32_t now, float dt, bool awake)
     if (hk.demo) demo_travel(hk_ui_now());
     /* abgelaufene Haltezeiten: wieder Serverwerte zeigen */
     uint32_t t = hk_ui_now();
+    if (hk.st.waiting) hk_model_keep_own(hk.m, t); /* Befehle warten noch auf die Verbindung */
     for (int i = 0; i < hk.m->ndevices; i++) {
         hk_device_t *d = &hk.m->devices[i];
         for (int k = 0; k < d->nprops; k++) {

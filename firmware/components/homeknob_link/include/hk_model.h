@@ -166,6 +166,10 @@ const hk_value_t *hk_prop_value(const hk_prop_t *p, uint32_t now);
 bool hk_prop_expire(hk_prop_t *p, uint32_t now);
 /** Eigenen Wert setzen (sofort angezeigt, gehalten). Prüft Typ und Grenzen; false = nicht erlaubt. */
 bool hk_prop_set_own(hk_prop_t *p, const hk_value_t *v, uint32_t now);
+/** Gehaltene eigene Werte noch nicht ablaufen lassen (nach dem Wecken, solange die Verbindung fehlt). */
+void hk_model_keep_own(hk_model_t *m, uint32_t now);
+/** Alle eigenen Werte verwerfen: es gelten wieder die Serverwerte. */
+void hk_model_drop_own(hk_model_t *m);
 /** Gestellter Wert mit Laufzeit noch unterwegs (Ziel gehalten, Gerät noch nicht angekommen)? */
 bool hk_prop_travelling(const hk_prop_t *p, uint32_t now);
 /** Befehl abgelehnt: eigenen Wert verwerfen. */
