@@ -609,7 +609,7 @@ void hk_app_demo(const char *layout_json, const char *snap_json)
     if (d) hk_model_apply_layout(hk.m, hk_json_root(d));
     hk_json_free(d);
     d = snap_json ? hk_json_parse(snap_json, strlen(snap_json)) : NULL;
-    if (d) hk_model_apply_values(hk.m, hk_jget(hk_json_root(d), "vals"), true);
+    if (d) hk_model_apply_values(hk.m, hk_jget(hk_json_root(d), "vals"), true, hk_ui_now());
     hk_json_free(d);
     hk.st.state = HK_LINK_READY;
     hk.st.write = true;

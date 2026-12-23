@@ -12,7 +12,8 @@
  * erst HK_HOLD_MS nach der letzten eigenen Änderung wieder an. Danach gilt wieder der letzte Serverwert.
  *
  * Werte mit Laufzeit (Position eines Rollladens, Helligkeit eines Dimmers): Das Gerät meldet unterwegs
- * Zwischenstände. Der gestellte Wert bleibt dann als Ziel stehen, bis das Gerät es erreicht (± tol),
+ * Zwischenstände. Der gestellte Wert bleibt dann als Ziel stehen, bis das Gerät angekommen ist und kurz dort
+ * bleibt (HK_SETTLE_MS; ein einzelner Zwischenstand nahe am Ziel zählt nicht, schnelle Dimmer melden viele),
  * „steht“ meldet (moving: stop, nachdem es gefahren ist) oder die Laufzeit samt Reserve vorbei ist. Den
  * Ist-Stand zeigt die Oberfläche getrennt (srv).
  */
@@ -33,6 +34,8 @@
 #define HK_TRAVEL_BLIND_MS 30000 /* Laufzeit ohne Angabe des Servers: Rollladen … */
 #define HK_TRAVEL_DIM_MS 3000    /* … Dimmer */
 #define HK_TRAVEL_RESERVE_MS 4000 /* so lange über die Laufzeit hinaus halten */
+#define HK_SETTLE_MS 1000        /* Ziel genau erreicht: noch so lange halten, dann gilt der Serverwert */
+#define HK_SETTLE_NEAR_MS 3000   /* nur nahe am Ziel oder unbestätigt (Echo des Befehls) */
 
 typedef enum {
     HK_T_LIGHT,
@@ -100,6 +103,8 @@ typedef struct {
     hk_value_t srv;      /* letzter Wert vom Server */
     hk_value_t own;      /* eigener, noch gehaltener Wert */
     uint32_t hold_until; /* bis dahin gilt own (0 = nicht gehalten) */
+    uint32_t settle_until; /* angekommen: own gilt nur noch bis dahin (0 = noch unterwegs) */
+    uint32_t set_at;     /* Zeitpunkt der letzten eigenen Änderung (hk_model_take) */
     uint32_t travel_ms;  /* Laufzeit von min bis max (0 = sofort): Ziel halten, Ist-Stand animieren */
     bool moved;          /* seit dem Stellen hat das Gerät „fährt“ gemeldet */
 } hk_prop_t;
@@ -142,7 +147,10 @@ void hk_model_clear(hk_model_t *m);
 bool hk_model_apply_layout(hk_model_t *m, const hk_jval_t *msg);
 /** Feld vals einer snap- oder upd-Nachricht übernehmen; ack aus der Nachricht. Liefert die Zahl geänderter
  *  Serverwerte (auch solcher, die gerade ein eigener Wert verdeckt). */
-int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack);
+int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack, uint32_t now);
+/** Stand src (Netz) nach dst (Oberfläche) übernehmen. Was in dst danach gestellt wurde und in src noch fehlt,
+ *  bleibt erhalten; sonst ginge bei jeder Meldung die gerade gedrehte Raste verloren. */
+void hk_model_take(hk_model_t *dst, const hk_model_t *src, uint32_t now);
 /** Werte aller Geräte vergessen (z. B. nach einer neuen Verbindung, bevor snap kommt). */
 void hk_model_forget_values(hk_model_t *m);
 

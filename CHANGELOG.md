@@ -6,6 +6,10 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Dimmers that report their level quickly no longer shift the value you are setting: it stays until the dimmer has
+  arrived and rests there, and reports coming in while you turn no longer undo the last step.
+
 ## [0.2.1] – 2026-12-22
 
 ### Added

@@ -184,7 +184,11 @@ static bool same_value(const hk_value_t *a, const hk_value_t *b)
     }
 }
 
-static bool held(const hk_prop_t *p, uint32_t now) { return p->hold_until && (int32_t)(p->hold_until - now) > 0; }
+static bool held(const hk_prop_t *p, uint32_t now)
+{
+    return p->hold_until && (int32_t)(p->hold_until - now) > 0 &&
+           (!p->settle_until || (int32_t)(p->settle_until - now) > 0);
+}
 
 /* Ab hier gilt ein Ziel als erreicht: eine Schrittweite, mindestens 2 % des Bereichs */
 static float tolerance(const hk_prop_t *p)
@@ -194,14 +198,22 @@ static float tolerance(const hk_prop_t *p)
     return p->step > t ? p->step : t;
 }
 
-/* Neuer Serverwert einer Eigenschaft mit Laufzeit: angekommen? Dann gilt wieder der Serverwert */
-static void travel_check(hk_prop_t *p)
+/* Neuer Serverwert einer Eigenschaft mit Laufzeit: angekommen? Dann gilt bald wieder der Serverwert, aber erst,
+ * wenn das Gerät dort bleibt. Entfernt es sich wieder, war es nur ein Zwischenstand oder eine verspätete Meldung. */
+static void travel_check(hk_prop_t *p, uint32_t now)
 {
     if (!p->hold_until || !p->travel_ms || p->own.kind != HK_V_NUM || p->srv.kind != HK_V_NUM) return;
-    if (fabsf(p->srv.num - p->own.num) <= tolerance(p)) p->hold_until = 0;
+    if (!held(p, now)) return; /* abgelaufen, hk_prop_expire räumt auf */
+    float off = fabsf(p->srv.num - p->own.num);
+    if (off > tolerance(p)) {
+        p->settle_until = 0;
+        return;
+    }
+    p->settle_until = now + (off < 0.5f && p->srv.ack ? HK_SETTLE_MS : HK_SETTLE_NEAR_MS);
+    if (!p->settle_until) p->settle_until = 1;
 }
 
-int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack)
+int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack, uint32_t now)
 {
     if (!vals || vals->type != HK_JOBJ) return 0;
     int changed = 0;
@@ -217,7 +229,7 @@ int hk_model_apply_values(hk_model_t *m, const hk_jval_t *vals, bool ack)
             if (same_value(&p->srv, &nv)) continue;
             p->srv = nv;
             changed++; /* auch während der Haltezeit: das veröffentlichte Modell braucht den Serverwert */
-            travel_check(p);
+            travel_check(p, now);
             if (p->key == HK_K_MOVING && nv.kind == HK_V_STR) { /* Rollladen fährt bzw. steht */
                 hk_prop_t *pos = hk_device_prop(dev, HK_K_POSITION);
                 if (pos && strcmp(nv.str, "stop") != 0) pos->moved = true;
@@ -235,6 +247,26 @@ void hk_model_forget_values(hk_model_t *m)
             hk_prop_t *p = &m->devices[i].props[k];
             memset(&p->srv, 0, sizeof p->srv);
             p->hold_until = 0;
+        }
+    }
+}
+
+void hk_model_take(hk_model_t *dst, const hk_model_t *src, uint32_t now)
+{
+    if (!dst->complete || !src->complete || strcmp(dst->rev, src->rev) != 0 || dst->ndevices != src->ndevices) {
+        memcpy(dst, src, sizeof *dst); /* anderes Layout: nichts zu retten */
+        return;
+    }
+    /* gleiches Layout: nur die Werte können sich unterscheiden */
+    for (int i = 0; i < dst->ndevices; i++) {
+        for (int k = 0; k < dst->devices[i].nprops; k++) {
+            hk_prop_t *d = &dst->devices[i].props[k];
+            const hk_prop_t *s = &src->devices[i].props[k];
+            if (held(d, now) && (int32_t)(d->set_at - s->set_at) > 0) { /* Befehl noch in der Warteschlange */
+                d->srv = s->srv;
+                continue;
+            }
+            *d = *s;
         }
     }
 }
@@ -275,6 +307,8 @@ bool hk_prop_set_own(hk_prop_t *p, const hk_value_t *v, uint32_t now)
     }
     p->own = nv;
     p->moved = false;
+    p->settle_until = 0;
+    p->set_at = now;
     uint32_t hold = HK_HOLD_MS;
     if (p->travel_ms && nv.kind == HK_V_NUM && p->travel_ms + HK_TRAVEL_RESERVE_MS > hold)
         hold = p->travel_ms + HK_TRAVEL_RESERVE_MS;

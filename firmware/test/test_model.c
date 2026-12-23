@@ -15,8 +15,7 @@ static void apply(const char *text, bool layout, bool ack, uint32_t now)
     hk_json_t *d = hk_json_parse(text, strlen(text));
     const hk_jval_t *r = hk_json_root(d);
     if (layout) CHECK(hk_model_apply_layout(M, r));
-    else hk_model_apply_values(M, hk_jget(r, "vals"), ack);
-    (void)now;
+    else hk_model_apply_values(M, hk_jget(r, "vals"), ack, now);
     hk_json_free(d);
 }
 
@@ -132,7 +131,8 @@ TEST(haelt_ziel_waehrend_der_fahrt)
     CHECK(hk_prop_travelling(pos, 3000));
     apply("{\"vals\":{\"d18\":{\"position\":1}}}", false, true, 9000); /* angekommen (± Toleranz) */
     CHECK(!hk_prop_travelling(pos, 9000));
-    CHECK(hk_prop_value(pos, 9000)->num == 1);
+    CHECK(hk_prop_value(pos, 9000)->num == 0);  /* bleibt noch kurz am Ziel … */
+    CHECK(hk_prop_value(pos, 9000 + HK_SETTLE_NEAR_MS)->num == 1); /* … dann gilt der Serverwert */
     /* Fahrt angehalten (am Gerät): „steht“ nach „fährt“ gibt den Ist-Stand frei */
     v = hk_val_num(100);
     CHECK(hk_prop_set_own(pos, &v, 10000));
@@ -140,6 +140,58 @@ TEST(haelt_ziel_waehrend_der_fahrt)
     CHECK(hk_prop_value(pos, 11000)->num == 100);
     apply("{\"vals\":{\"d18\":{\"moving\":\"stop\",\"position\":40}}}", false, true, 12000);
     CHECK(hk_prop_value(pos, 12000)->num == 40);
+}
+
+/* Schneller Dimmer: meldet schon beim Drehen dicht hintereinander Zwischenstände. Keiner davon darf den
+ * gestellten Wert verschieben, auch nicht, wenn er zufällig nahe am Ziel liegt */
+TEST(schneller_dimmer_verschiebt_das_ziel_nicht)
+{
+    hk_model_clear(M);
+    apply(LAYOUT, true, true, 0);
+    apply(SNAP, false, true, 0); /* Helligkeit 60 */
+    hk_prop_t *b = hk_device_prop(&M->devices[0], HK_K_BRIGHTNESS);
+    hk_value_t v = hk_val_num(65);
+    CHECK(hk_prop_set_own(b, &v, 1000));
+    apply("{\"vals\":{\"d17\":{\"brightness\":65}}}", false, false, 1020); /* Echo des Befehls, unbestätigt */
+    apply("{\"vals\":{\"d17\":{\"brightness\":62}}}", false, true, 1050);
+    CHECK(hk_prop_value(b, 1050)->num == 65);
+    v = hk_val_num(70); /* nächste Raste, während der Dimmer noch 65 anfährt */
+    CHECK(hk_prop_set_own(b, &v, 1100));
+    apply("{\"vals\":{\"d17\":{\"brightness\":69}}}", false, true, 1150);
+    CHECK(hk_prop_value(b, 1150)->num == 70); /* fast da: Ziel bleibt */
+    apply("{\"vals\":{\"d17\":{\"brightness\":64}}}", false, true, 1200); /* verspätete Meldung */
+    CHECK(hk_prop_value(b, 1200)->num == 70);
+    CHECK(hk_prop_value(b, 3000)->num == 70);
+    apply("{\"vals\":{\"d17\":{\"brightness\":70}}}", false, true, 3100); /* angekommen */
+    CHECK(hk_prop_value(b, 3100)->num == 70);
+    apply("{\"vals\":{\"d17\":{\"brightness\":30}}}", false, true, 5000); /* danach von anderer Stelle gestellt */
+    CHECK(hk_prop_value(b, 5000)->num == 30);
+}
+
+/* Die Oberfläche hat schon weitergedreht, der Netz-Task kennt den neuen Wert noch nicht */
+TEST(meldung_ueberschreibt_die_letzte_raste_nicht)
+{
+    hk_model_clear(M);
+    apply(LAYOUT, true, true, 0);
+    apply(SNAP, false, true, 0);
+    hk_model_t *ui = malloc(sizeof *ui);
+    memcpy(ui, M, sizeof *ui);
+    hk_prop_t *u = hk_device_prop(&ui->devices[0], HK_K_BRIGHTNESS), *n = hk_device_prop(&M->devices[0], HK_K_BRIGHTNESS);
+    hk_value_t v = hk_val_num(65);
+    CHECK(hk_prop_set_own(u, &v, 1000));
+    CHECK(hk_prop_set_own(n, &v, 1002));
+    v = hk_val_num(70);
+    CHECK(hk_prop_set_own(u, &v, 1050)); /* noch in der Warteschlange */
+    apply("{\"vals\":{\"d17\":{\"brightness\":63}}}", false, true, 1051);
+    hk_model_take(ui, M, 1052);
+    CHECK(hk_prop_value(u, 1052)->num == 70);
+    CHECK(u->srv.num == 63); /* der Ist-Stand kommt trotzdem an */
+    /* Befehl angekommen und abgelehnt: der eigene Wert fällt auch in der Oberfläche weg */
+    CHECK(hk_prop_set_own(n, &v, 1060));
+    hk_prop_drop_own(n);
+    hk_model_take(ui, M, 1070);
+    CHECK(hk_prop_value(u, 1070)->num == 63);
+    free(ui);
 }
 
 /* Laufzeit vom Server: travel in Sekunden */
@@ -204,6 +256,8 @@ int main(void)
     RUN(uebernimmt_werte);
     RUN(haelt_eigene_werte);
     RUN(haelt_ziel_waehrend_der_fahrt);
+    RUN(schneller_dimmer_verschiebt_das_ziel_nicht);
+    RUN(meldung_ueberschreibt_die_letzte_raste_nicht);
     RUN(liest_laufzeit);
     RUN(rundet_auf_schritte);
     RUN(kuerzt_namen_an_zeichengrenzen);

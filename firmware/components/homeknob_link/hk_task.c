@@ -165,7 +165,7 @@ static void run_cmd(const cmd_t *c, uint32_t now)
 }
 
 /* Befehle abarbeiten; liefert false, wenn die Verbindung neu aufgebaut werden soll */
-static bool drain(uint32_t now)
+static bool drain(void)
 {
     for (;;) {
         pthread_mutex_lock(&s_lock);
@@ -181,7 +181,7 @@ static bool drain(uint32_t now)
         s_qhead = (s_qhead + 1) % QUEUE_LEN;
         s_qlen--;
         pthread_mutex_unlock(&s_lock);
-        run_cmd(&c, now);
+        run_cmd(&c, hk_now_ms()); /* nie älter als der Zeitpunkt in der Oberfläche (hk_model_take) */
     }
 }
 
@@ -294,7 +294,7 @@ static void *task(void *arg)
             int ev = 0;
             if (r < 0) break;
             if (r > 0) ev |= hk_link_receive(&s_link, msg, len, now);
-            if (!drain(now)) break;
+            if (!drain()) break;
             ev |= hk_link_tick(&s_link, now);
             if (s_link.state == HK_LINK_READY) good = true;
             if (ev & ~HK_EV_DROP) {
@@ -465,7 +465,7 @@ bool hk_task_model(hk_model_t *out, uint32_t *seq)
     pthread_mutex_lock(&s_lock);
     bool changed = s_status.model_seq != *seq;
     if (changed) {
-        memcpy(out, s_pub, sizeof *out);
+        hk_model_take(out, s_pub, hk_now_ms());
         *seq = s_status.model_seq;
     }
     pthread_mutex_unlock(&s_lock);
