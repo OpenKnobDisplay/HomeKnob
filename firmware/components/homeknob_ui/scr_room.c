@@ -441,7 +441,8 @@ void hk_scr_room_render(uint32_t now, float dt, bool shown)
         ui_marquee_fade(r->name); /* auch ohne Lauftext: nimmt eine alte Ausblendung wieder weg */
         const hk_value_t *pending = NULL;
         if (d->nprops) pending = hk_ui_val(dev, d->props[0].key);
-        ui_color(r->state, on ? tc : (glass ? UI_COL_GLASS_SUB : UI_COL_GREY));
+        /* auf dem Glas der Mitte weiß: die Typfarbe auf Glas derselben Farbe ist kaum zu lesen (~2,7:1) */
+        ui_color(r->state, on ? (glass && dist < 0.5f ? UI_COL_WHITE : tc) : (glass ? UI_COL_GLASS_SUB : UI_COL_GREY));
         ui_opa(r->state, pending && pending->kind != HK_V_NONE && !pending->ack ? 0.6f : 1.0f);
         hk_icon_set(r->icon, d->type, on ? tc : (glass ? UI_COL_LIGHT : UI_COL_GREY), on);
         if (dist < 2.2f && fabsf(off) > 0.5f) ui_hit_add(HIT_ROW + (idx - l->sel) + 3, UI_R, (int32_t)y, PITCH / 2 - 4);

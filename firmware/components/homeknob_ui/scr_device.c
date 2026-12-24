@@ -476,7 +476,8 @@ void hk_scr_device_render(uint32_t now, float dt, bool shown)
     disc_label(s_name, UI_R + 38, 14);
     ui_text(s_sub, sub);
     ui_vis(s_sub, !sub[0]);
-    ui_color(s_sub, on && d->type != HK_T_THERMOSTAT ? tc : (glass ? UI_COL_GLASS_SUB : UI_COL_GREY));
+    /* im Glas weiß statt in der Typfarbe: Die Scheibe ist in derselben Farbe getönt */
+    ui_color(s_sub, on && d->type != HK_T_THERMOSTAT ? (glass ? UI_COL_WHITE : tc) : (glass ? UI_COL_GLASS_SUB : UI_COL_GREY));
     disc_label(s_sub, UI_R + 66, 16);
     ui_text(s_extra, extra);
     ui_vis(s_extra, !extra[0]);
