@@ -6,7 +6,14 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Setting "Dark at night (battery)": no standby clock between the chosen hours (default 11 pm to 6 am).
+
 ### Changed
+- Much longer battery life: on battery the knob goes to standby after 30 seconds (separate setting for USB, 5 minutes),
+  turns the radio off 5 seconds later and lets the processor sleep while the clock stays on.
+- Automatic power-off on battery is now counted in hours (default 12 hours).
+- Calmer waking from the standby clock: the clock dims, then the app fades in.
 - Right after waking the display responds at once although the Wi-Fi is still starting: values you set show immediately
   and are sent once connected. If that fails, a hint appears and the old value returns.
 - The knob reconnects faster after standby, and picked up but not used it goes back to standby after 10 seconds.
