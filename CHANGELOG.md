@@ -13,7 +13,7 @@ All notable changes to HomeKnob are listed here. The format follows
 - Much longer battery life: on battery the knob goes to standby after 30 seconds (separate setting for USB, 5 minutes),
   turns the radio off 5 seconds later and lets the processor sleep while the clock stays on.
 - Glass design: the state on the tinted card and disc is white instead of the device colour, which was hard to read.
-- Automatic power-off on battery is now counted in hours (default 12 hours).
+- Automatic power-off on battery is now off by default and counted in hours; set it again if you want it.
 - Calmer waking from the standby clock: the clock dims, then the app fades in.
 - Right after waking the display responds at once although the Wi-Fi is still starting: values you set show immediately
   and are sent once connected. If that fails, a hint appears and the old value returns.
