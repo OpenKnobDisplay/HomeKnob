@@ -6,7 +6,12 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12-25
+
 ### Added
+- Wi-Fi setup opens by itself when the saved network cannot be found, after about 12 seconds, and says why. Only while the
+  knob is in use; "Cancel" keeps it closed until the network was back.
+- Clock brightness is set separately for USB and battery, like the clock itself.
 - Setting "Dark at night (battery)": no standby clock between the chosen hours (default 11 pm to 6 am).
 
 ### Changed
@@ -18,11 +23,16 @@ All notable changes to HomeKnob are listed here. The format follows
 - Right after waking the display responds at once although the Wi-Fi is still starting: values you set show immediately
   and are sent once connected. If that fails, a hint appears and the old value returns.
 - The knob reconnects faster after standby, and picked up but not used it goes back to standby after 10 seconds.
+- Wi-Fi setup: the list of networks fills while the search runs, and "Search again" can be tapped at any time.
+- Updates are looked for once a day while the knob is in use, no longer only after a restart.
 
 ### Fixed
 - On battery the display no longer stays on for up to 10 minutes when the known adapter does not answer.
 - Dimmers that report their level quickly no longer shift the value you are setting: it stays until the dimmer has
   arrived and rests there, and reports coming in while you turn no longer undo the last step.
+- The Wi-Fi setup page showed no networks for up to 30 seconds.
+- Unplugging USB could turn the display off at once, and the warning "Battery almost empty" was lost in standby.
+- With a rotated display the standby clock appeared upside down for a moment when waking up.
 
 ## [0.2.1] – 2026-12-22
 
@@ -95,7 +105,8 @@ First release. Needs the ioBroker adapter
 - The page dots stay correct with more than eight rooms.
 - Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
 
-[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OpenKnobDisplay/HomeKnob/releases/tag/v0.1.0
