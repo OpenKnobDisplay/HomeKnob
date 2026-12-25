@@ -113,7 +113,8 @@ bool hk_scr_link_render(uint32_t now)
         text = lost >= LOST_MS ? TR("Adapter antwortet nicht") : ""; /* Adresse und Fehler: Einstellungen → Adapter */
     }
     if (settings && !hk_scr_settings_available()) settings = false; /* KnobOS: über die Gehäusetaste */
-    s_waiting = full && (spin || code[0]);
+    /* Am Akku nicht minutenlang hell bleiben, nur weil der bekannte Adapter gerade fehlt (unterwegs, Server aus) */
+    s_waiting = full && (code[0] || (spin && !(have && ui_on_battery())));
     ui_vis(s_root, !full);
     /* kurze Unterbrechung bei vorhandenem Layout: Hinweis unten */
     const bool badge = !full && down && have && lost >= QUIET_MS;

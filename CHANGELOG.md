@@ -20,6 +20,7 @@ All notable changes to HomeKnob are listed here. The format follows
 - The knob reconnects faster after standby, and picked up but not used it goes back to standby after 10 seconds.
 
 ### Fixed
+- On battery the display no longer stays on for up to 10 minutes when the known adapter does not answer.
 - Dimmers that report their level quickly no longer shift the value you are setting: it stays until the dimmer has
   arrived and rests there, and reports coming in while you turn no longer undo the last step.
 
