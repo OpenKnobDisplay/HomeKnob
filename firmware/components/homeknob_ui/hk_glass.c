@@ -12,6 +12,7 @@
 #include "hk_priv.h"
 #include "ui_imgproc.h"
 
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -44,10 +45,10 @@ static void settings_gradient(int fs, uint8_t *frost, uint8_t *tmp)
     }
 }
 
-static tint_t *make(hk_type_t t)
+/* Rechnet Frost und Hintergrund; false = kein Speicher. Nur für den, der die Tönung in s_state belegt hat. */
+static bool compute(hk_type_t t)
 {
     tint_t *x = &s_t[t];
-    if (x->bd) return x;
     const int fs = UI_GLASS_FROST_SIZE(UI_D);
     const size_t n = (size_t)UI_D * UI_D;
     lv_color_t c = hk_type_color(t);
@@ -60,7 +61,7 @@ static tint_t *make(hk_type_t t)
         if (tmp != x->frost) free(tmp);
         free(x->frost), free(x->bd);
         x->frost = NULL, x->bd = NULL;
-        return NULL;
+        return false;
     }
     ui_glass_make_gradient(col, fs, x->frost);
     if (t == HK_TINT_SETTINGS) settings_gradient(fs, x->frost, tmp);
@@ -76,7 +77,54 @@ static tint_t *make(hk_type_t t)
     d->header.stride = UI_D * 2;
     d->data_size = (uint32_t)(n * 2);
     d->data = (const uint8_t *)x->bd;
-    return x;
+    return true;
+}
+
+/* Beim Start rechnet ein eigener Thread die Tönungen (am Gerät auf dem anderen Kern), die Oberfläche hilft mit und wartet
+ * nur auf eine, die gerade in Arbeit ist. */
+enum { NONE, BUSY, DONE };
+static uint8_t s_state[NT];
+static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t s_ready = PTHREAD_COND_INITIALIZER;
+
+static tint_t *make(hk_type_t t)
+{
+    pthread_mutex_lock(&s_lock);
+    while (s_state[t] == BUSY) pthread_cond_wait(&s_ready, &s_lock);
+    if (s_state[t] == NONE) {
+        s_state[t] = BUSY;
+        pthread_mutex_unlock(&s_lock);
+        const bool ok = compute(t);
+        pthread_mutex_lock(&s_lock);
+        s_state[t] = ok ? DONE : NONE;
+        pthread_cond_broadcast(&s_ready);
+    }
+    const bool ok = s_state[t] == DONE;
+    pthread_mutex_unlock(&s_lock);
+    return ok ? &s_t[t] : NULL;
+}
+
+/* Nächste noch freie Tönung, -1 = keine; busy: eine ist noch in Arbeit */
+static int next_free(bool *busy)
+{
+    int f = -1;
+    *busy = false;
+    pthread_mutex_lock(&s_lock);
+    for (int t = NT - 1; t >= 0; t--) {
+        if (s_state[t] == NONE) f = t;
+        if (s_state[t] == BUSY) *busy = true;
+    }
+    pthread_mutex_unlock(&s_lock);
+    return f;
+}
+
+static void *warm_main(void *arg)
+{
+    (void)arg;
+    bool busy;
+    for (int t; (t = next_free(&busy)) >= 0;)
+        if (!make((hk_type_t)t)) break; /* kein Speicher: nicht weiter versuchen */
+    return NULL;
 }
 
 static const uint8_t *src_frost(void)
@@ -94,7 +142,12 @@ static const lv_image_dsc_t *src_backdrop(void)
 /* stable: jede Tönung hat ihren eigenen, nie veränderten Frost; vorab gerechnete Glasflächen bleiben gültig */
 static const ui_glass_source_t SOURCE = {.frost = src_frost, .backdrop = src_backdrop, .stable = true};
 
-void hk_glass_init(void) {}
+void hk_glass_init(void)
+{
+    if (!ui_glass_on()) return; /* erst beim Einschalten, nebenbei im Leerlauf */
+    pthread_t th;
+    if (pthread_create(&th, NULL, warm_main, NULL) == 0) pthread_detach(th); /* ohne Thread rechnet hk_glass_warm() alles */
+}
 
 void hk_glass_use(bool on)
 {
@@ -125,13 +178,10 @@ const uint8_t *hk_glass_frost(hk_type_t t)
 
 bool hk_glass_warm(void)
 {
-    for (int t = 0; t < NT; t++) {
-        if (!s_t[t].bd) {
-            make((hk_type_t)t); /* eine Farbe je Aufruf: ein kurzer Schritt statt einer langen Pause */
-            return false;
-        }
-    }
-    return true;
+    bool busy;
+    const int t = next_free(&busy);
+    if (t < 0) return true; /* was noch in Arbeit ist, wird rechtzeitig fertig (make wartet darauf) */
+    return !make((hk_type_t)t); /* eine Farbe je Aufruf; ohne Speicher nicht weiter versuchen */
 }
 
 const lv_image_dsc_t *hk_glass_backdrop(hk_type_t t)

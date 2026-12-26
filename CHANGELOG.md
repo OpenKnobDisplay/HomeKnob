@@ -6,6 +6,9 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Faster start: the colored backgrounds are prepared on the second processor core.
+
 ## [0.3.0] – 2026-12-25
 
 ### Added
