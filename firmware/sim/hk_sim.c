@@ -17,7 +17,7 @@
 #include "hk_task.h"
 
 static const char *s_server;
-static bool s_write, s_demo;
+static bool s_write, s_demo, s_demo_en;
 static int s_favs; /* Demo: so viele Favoriten (0 = die aus DEMO_LAYOUT) */
 
 /* Demo-Haus: erfundene Räume und Geräte (Format wie vom Server, doc/protocol.md im Adapter) */
@@ -61,11 +61,45 @@ static const char DEMO_SNAP[] =
     "\"d1\":{\"on\":true,\"brightness\":72},\"d2\":{\"on\":false,\"brightness\":40},\"d3\":{\"on\":true},"
     "\"d4\":{\"position\":65,\"moving\":\"stop\"},"
     "\"d5\":{\"temperature\":21.4,\"humidity\":46,\"co2\":620},"
-    "\"d6\":{\"setpoint\":21.5,\"actual\":20.8,\"humidity\":44},"
+    "\"d6\":{\"setpoint\":21.5,\"actual\":20.8},"
     "\"d7\":{\"on\":false,\"brightness\":80},\"d8\":{\"position\":0},"
     "\"d9\":{\"on\":false},\"d10\":{\"contact\":false},"
     "\"d11\":{\"pv\":3480,\"load\":920,\"battery\":78},"
     "\"d14\":{\"load\":430,\"energy_total\":18342.7},\"d15\":{\"gas_total\":4821.36},\"d16\":{\"water_total\":345678}}}";
+
+/* --hk-demo-en: dieselben Geräte mit englischen Namen (Bilder der englischen Doku) */
+static const char *const DEMO_EN[][2] = {
+    {"Lounge", "Lounge"},           {"Atelier", "Studio"},        {"Diele", "Hallway"},
+    {"Archiv", "Archive"},          {"Deckenlicht", "Ceiling light"}, {"Leselampe", "Reading lamp"},
+    {"Stehleuchte", "Floor lamp"},  {"Rollladen", "Blind"},       {"Raumklima", "Climate"},
+    {"Heizung", "Heating"},         {"Arbeitslicht", "Desk light"}, {"Markise", "Awning"},
+    {"Flurlicht", "Hall light"},    {"Haustür", "Front door"},    {"Solaranlage", "Solar"},
+    {"Abendstimmung", "Evening"},   {"Alles aus", "All off"},     {"Stromzähler", "Power meter"},
+    {"Gaszähler", "Gas meter"},     {"Wasserzähler", "Water meter"},
+};
+
+/* in: Layout; out: dasselbe mit englischen Namen (ersetzt jedes "name":"…") */
+static void demo_english(const char *in, char *out, size_t cap)
+{
+    static const char NAME[] = "\"name\":\"";
+    size_t k = 0;
+    while (*in && k + 1 < cap) {
+        if (strncmp(in, NAME, sizeof NAME - 1)) {
+            out[k++] = *in++;
+            continue;
+        }
+        in += sizeof NAME - 1;
+        size_t len = strcspn(in, "\"");
+        const char *name = in;
+        size_t n = len;
+        for (size_t i = 0; i < sizeof DEMO_EN / sizeof DEMO_EN[0]; i++)
+            if (strlen(DEMO_EN[i][0]) == len && !strncmp(in, DEMO_EN[i][0], len)) name = DEMO_EN[i][1], n = strlen(name);
+        int w = snprintf(out + k, cap - k, "%s%.*s", NAME, (int)n, name);
+        k = w > 0 && (size_t)w < cap - k ? k + (size_t)w : cap - 1;
+        in += len;
+    }
+    out[k] = 0;
+}
 
 static int app_arg(int argc, char **argv, int i)
 {
@@ -73,6 +107,7 @@ static int app_arg(int argc, char **argv, int i)
     if (!strcmp(a, "--server") && i + 1 < argc) return s_server = argv[i + 1], 2;
     if (!strcmp(a, "--hk-write")) return s_write = true, 1;
     if (!strcmp(a, "--hk-demo")) return s_demo = true, 1;
+    if (!strcmp(a, "--hk-demo-en")) return s_demo = s_demo_en = true, 1;
     if (!strcmp(a, "--hk-favs") && i + 1 < argc) return s_favs = atoi(argv[i + 1]), 2;
     return 0;
 }
@@ -83,6 +118,7 @@ static void app_usage(void)
          "  --server HOST[:PORT]           Server (Standard: Einstellung hk_server, Port 8099)\n"
          "  --hk-write                     Befehle wirklich senden (sonst nur lesen)\n"
          "  --hk-demo                      erfundenes Haus ohne Server (Bildschirmfotos)\n"
+         "  --hk-demo-en                   dasselbe mit englischen Namen\n"
          "  --hk-favs N                    Demo: die ersten N Geräte (höchstens 13) als Favoriten");
 }
 
@@ -91,18 +127,21 @@ static void app_start(const char *dir)
     (void)dir;
     if (s_demo) {
         printf("HomeKnob: Demo-Haus, kein Server\n");
-        const char *fav = strstr(DEMO_LAYOUT, "\"favorites\":["), *rest = strstr(DEMO_LAYOUT, "\"devices\"");
+        static char base[sizeof DEMO_LAYOUT + 256];
+        if (s_demo_en) demo_english(DEMO_LAYOUT, base, sizeof base);
+        else snprintf(base, sizeof base, "%s", DEMO_LAYOUT);
+        const char *fav = strstr(base, "\"favorites\":["), *rest = strstr(base, "\"devices\"");
         if (s_favs > 0 && fav && rest) {
-            static char layout[sizeof DEMO_LAYOUT + 128];
-            size_t k = (size_t)(fav - DEMO_LAYOUT) + strlen("\"favorites\":[");
-            memcpy(layout, DEMO_LAYOUT, k);
+            static char layout[sizeof base + 128];
+            size_t k = (size_t)(fav - base) + strlen("\"favorites\":[");
+            memcpy(layout, base, k);
             for (int i = 1; i <= s_favs && i <= 13; i++)
                 k += (size_t)snprintf(layout + k, sizeof layout - k, "%s\"d%d\"", i > 1 ? "," : "", i);
             snprintf(layout + k, sizeof layout - k, "],%s", rest);
             hk_app_demo(layout, DEMO_SNAP);
             return;
         }
-        hk_app_demo(DEMO_LAYOUT, DEMO_SNAP);
+        hk_app_demo(base, DEMO_SNAP);
         return;
     }
     printf("HomeKnob: Schreibzugriff %s\n", s_write ? "AN – Befehle gehen an den Server" : "aus (nur lesen, --hk-write)");

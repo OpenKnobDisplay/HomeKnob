@@ -4,6 +4,13 @@ Freie Smarthome-Steuerung für den **Waveshare ESP32-P4-Knob-Touch-AMOLED-1.75**
 Drehring, Touch, Akku. Licht dimmen, Rollläden, Heizung, Szenen, Energie und Meldungen – bedient mit dem
 Drehring. Angebunden über den ioBroker-Adapter [ioBroker.homeknob](https://github.com/OpenKnobDisplay/ioBroker.homeknob).
 
+| | | |
+|:-:|:-:|:-:|
+| <img src="docs/img/de/uebersicht-favoriten.webp" width="220" alt="Übersicht"> | <img src="docs/img/de/licht.webp" width="220" alt="Licht"> | <img src="docs/img/de/heizung.webp" width="220" alt="Heizung"> |
+| Übersicht | Licht | Heizung |
+
+Bilder aus dem Simulator. **Anleitung:** [Deutsch und Englisch](docs/README.md) · **Guide in English:** [docs](docs/README.md)
+
 > **Status: frühe Version.** Noch jung: Fehler und Wünsche bitte als Issue melden.
 
 ## Installieren
@@ -23,7 +30,7 @@ Herstellers berühren.
 ## So funktioniert es
 
 - Der Adapter kündigt sich im Heimnetz an (mDNS `_homeknob._tcp`), der Knob findet ihn selbst. Ein neuer Knob
-  zeigt einen sechsstelligen Code; im Adapter eingeben (Reiter „Test“), dann ist er gekoppelt.
+  zeigt einen sechsstelligen Code; im Adapter eingeben (Reiter „Knobs“), dann ist er gekoppelt.
 - Gibt es mehrere Adapter im Netz (z. B. ein Testsystem), bevorzugt der Knob den, mit dem er gekoppelt ist,
   und koppelt sich nicht von selbst mit einem anderen.
 - Räume, Geräte und Favoriten kommen aus dem Adapter, alle Knobs zeigen dasselbe. Nach links und rechts
@@ -53,7 +60,7 @@ HomeKnob ist eine App auf [KnobCore](https://github.com/OpenKnobDisplay/KnobCore
 
 ```bash
 cmake -S firmware/sim -B firmware/sim/build -G Ninja && cmake --build firmware/sim/build
-firmware/sim/build/homeknob_sim --hk-demo                 # erfundenes Haus, ohne Server
+firmware/sim/build/homeknob_sim --hk-demo                 # erfundenes Haus, ohne Server; Doku-Bilder: firmware/tools/doc_shots.sh
 firmware/sim/build/homeknob_sim --server HOST:8099        # echter Adapter, nur lesend (--hk-write sendet Befehle)
 cmake -S firmware/test -B firmware/test/build -G Ninja && cmake --build firmware/test/build \
   && ctest --test-dir firmware/test/build --output-on-failure
