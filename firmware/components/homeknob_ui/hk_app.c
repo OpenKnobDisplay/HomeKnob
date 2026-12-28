@@ -378,7 +378,7 @@ static void mod_poll(uint32_t now, float dt)
                     hk_nav_layout_changed();
                 }
             }
-            if (hk.st.show_wake) ui_wake();
+            if (hk.st.show_wake) ui_wake_app();
         }
         if (hk.st.unsent_seq != prev.unsent_seq && prev.seq) {
             hk_model_drop_own(hk.m); /* Anzeige springt auf den letzten Serverwert zurück */
@@ -506,12 +506,10 @@ static void mod_show(bool on)
 }
 
 /* Symbol für die App-Auswahl: ein warmes Licht-Symbol auf dem gemeinsamen Grund */
+LV_IMAGE_DECLARE(hk_app_icon); /* docs/img/app-icon.svg, umgerechnet mit knobcore/tools/icon.py */
 static void mod_icon(lv_obj_t *parent, int32_t size)
 {
-    lv_obj_t *base = ui_apps_icon_base(parent, size);
-    lv_obj_t *ic = hk_icon_create(base, size * 56 / 100);
-    hk_icon_set(ic, HK_T_LIGHT, ui_apps_icon_on_glass() ? UI_COL_WHITE : lv_color_hex(0xFFB347), true);
-    lv_obj_center(ic);
+    ui_apps_icon_image(parent, size, &hk_app_icon);
 }
 
 /* Einstellungen der App (eigene Seite bzw. in der App „Einstellungen“ von KnobOS) */
@@ -596,6 +594,7 @@ static const ui_module_t MODULE = {
     .accent_changed = mod_accent_changed,
     .show = mod_show,
     .icon = mod_icon,
+    .icon_full = true,
     .warm = hk_nav_warm,
     .start = &START,
     .color = 0xFFB347,
