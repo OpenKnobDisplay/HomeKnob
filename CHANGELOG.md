@@ -6,8 +6,27 @@ All notable changes to HomeKnob are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] – 2026-12-28
+
+### Added
+- Laying the palm on the display sends the knob to standby at once. A hand on the display no longer triggers taps or swipes
+  (setting "Palm: standby").
+- Settings, "Battery": a rough estimate of the remaining time and, on USB, of the time until full. It calibrates itself to the battery.
+- Setting "Tap to wake (battery)": when off, the touch chip sleeps too while the display is off. Lifting, turning and the button still wake the knob.
+- Start screen: a soft glow behind the dial grows with the progress.
+
 ### Changed
+- On battery the display now goes completely off soon after the clock appeared ("Hide clock (battery)", 30 seconds by default).
+  A tap then shows the clock for 10 seconds, a second tap opens the app. Lifting, turning or the button leads straight to the app.
+- New app icon in KnobOS: a house of fine glass lines on a glowing background.
 - Faster start: the colored backgrounds are prepared on the second processor core.
+
+### Removed
+- "Dark at night (battery)": no longer needed, the display goes off by itself.
+
+### Fixed
+- An error on the bus to the radio chip while waking up could restart the knob. It now carries on.
+- Waking up on battery: if the display does not start, the knob tries again instead of restarting at once.
 
 ## [0.3.0] – 2026-12-25
 
@@ -108,7 +127,8 @@ First release. Needs the ioBroker adapter
 - The page dots stay correct with more than eight rooms.
 - Backgrounds with error diffusion instead of a raster: far fewer visible steps in dark gradients.
 
-[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/OpenKnobDisplay/HomeKnob/compare/v0.1.0...v0.2.0
