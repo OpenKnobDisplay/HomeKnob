@@ -283,6 +283,11 @@ static void on_release(void)
 {
     if (!s_drag.down) return;
     s_drag.down = false;
+    if (ui_touch_cancelled()) { /* eine Hand, kein Finger: Angefangenes zurücknehmen, nichts ausführen */
+        if (hk_scr_room_dragging()) hk_scr_room_drag(0, false), hk_scr_room_drag_end();
+        if (s_sl == SL_DRAG) slide_release(false);
+        return;
+    }
     if (hk_scr_room_dragging()) {
         ui_wake();
         hk_scr_room_drag_end();
